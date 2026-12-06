@@ -24,20 +24,27 @@ RELEASE_JSON=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
   || die "Could not reach the GitHub API. Is there internet?")
 
 # Pick the right asset URL without needing jq.
+# electron-builder names assets inconsistently (arm64 dmg has a suffix, Intel dmg and
+# AppImage don't), so prefer arch-specific patterns but fall back to the generic one.
 if [ "$OS" = "darwin" ]; then
   case "$ARCH" in
-    arm64)      PATTERN='arm64.*\.dmg$' ;;
-    x86_64)     PATTERN='x64.*\.dmg$' ;;
+    arm64)      PATTERN='arm64.*\.dmg$'; FALLBACK='[^aA][a-z0-9.-]*\.dmg$' ;;
+    x86_64)     PATTERN='x64.*\.dmg$';   FALLBACK='[^aA][a-z0-9.-]*\.dmg$' ;;
     *) die "Unsupported macOS architecture: $ARCH" ;;
   esac
 else
-  PATTERN='.*x86_64.*\.AppImage$'
+  PATTERN='.*x86_64.*\.AppImage$'; FALLBACK='.*\.AppImage$'
 fi
 
-ASSET_URL=$(printf '%s' "$RELEASE_JSON" | grep -o '"browser_download_url": *"[^"]*"' \
-  | sed 's/.*"\(https[^"]*\)"/\1/' | grep -E "$PATTERN" | head -1)
+pick_asset() {
+  printf '%s' "$RELEASE_JSON" | grep -o '"browser_download_url": *"[^"]*"' \
+    | sed 's/.*"\(https[^"]*\)"/\1/' | grep -E "$1" | head -1
+}
 
-[ -n "$ASSET_URL" ] || die "No release asset matching '$PATTERN' found. Has v0.1.0 been built yet? (Push a tag to trigger the build workflow.)"
+ASSET_URL=$(pick_asset "$PATTERN")
+[ -n "$ASSET_URL" ] || ASSET_URL=$(pick_asset "$FALLBACK")
+
+[ -n "$ASSET_URL" ] || die "No release asset matching '$PATTERN' (or fallback '$FALLBACK') found. Has the build workflow run yet? (Push a v* tag to trigger it.)"
 
 VERSION=$(printf '%s' "$RELEASE_JSON" | grep -o '"tag_name": *"[^"]*"' | head -1 | sed 's/.*"\(v[^"]*\)"/\1/')
 say "Installing SysHub $VERSION ($OS/$ARCH)…"

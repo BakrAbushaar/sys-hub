@@ -11,7 +11,9 @@ try {
   Write-Error 'Could not reach the GitHub API. Is there internet?'
 }
 
-$Asset = $Release.assets | Where-Object { $_.name -match 'x64.*\.exe$' } | Select-Object -First 1
+# electron-builder names the NSIS installer without an arch suffix (SysHub.Setup.x.y.z.exe),
+# so match any .exe that isn't a blockmap.
+$Asset = $Release.assets | Where-Object { $_.name -match '\.exe$' -and $_.name -notmatch '\.blockmap$' } | Select-Object -First 1
 if (-not $Asset) {
   Write-Error "No Windows installer asset found in release $($Release.tag_name). Has the build workflow run yet? (Push a v* tag to trigger it.)"
 }
