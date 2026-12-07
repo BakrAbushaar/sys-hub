@@ -9,6 +9,7 @@ mod power;
 mod remote;
 mod system;
 mod util;
+mod worker;
 
 use serde_json::Value;
 use std::path::PathBuf;
@@ -26,6 +27,7 @@ pub struct AppState {
     last_live: Mutex<Value>,
     chats: Mutex<std::collections::HashMap<String, tauri::async_runtime::JoinHandle<()>>>,
     scan: Mutex<Option<std::sync::Arc<diskscan::Progress>>>,
+    job: Mutex<Option<PathBuf>>, // progress file of the running admin job (surface scan / USB write)
 }
 
 impl AppState {
@@ -322,6 +324,11 @@ fn config_dir_headless() -> PathBuf {
     base.join("SysHub")
 }
 
+/// `syshub --job ...`: an elevated surface scan or USB write (see worker.rs).
+pub fn job_entry() -> bool {
+    worker::entry()
+}
+
 /// `syshub --agent [--port N]`: headless stats server for other SysHub apps. Returns false if not asked for.
 pub fn agent_entry() -> bool {
     let args: Vec<String> = std::env::args().collect();
@@ -377,6 +384,50 @@ fn disk_scan_cancel(state: State<'_, AppState>) {
     }
 }
 
+// ---- admin jobs: surface scan, USB writer ---------------------------------------------------
+
+async fn start_job(state: &AppState, args: Vec<String>) -> Result<Value, String> {
+    if let Some(out) = state.job.lock().unwrap().as_ref() {
+        let st = worker::status(out);
+        if matches!(st["state"].as_str(), Some("running" | "starting")) {
+            return Err("Another scan or USB write is still running.".into());
+        }
+    }
+    let out = worker::launch(&args).await?;
+    if let Some(old) = state.job.lock().unwrap().replace(out) {
+        worker::cleanup(&old);
+    }
+    Ok(json!({ "ok": true }))
+}
+
+#[tauri::command]
+async fn job_scan_start(state: State<'_, AppState>, number: String, size: u64, mode: String) -> Result<Value, String> {
+    let n = disks::check_disk_number(&number)?;
+    let mode = if mode == "full" { "full" } else { "quick" };
+    start_job(&state, ["--job", "scan", "--disk", &n.to_string(), "--size", &size.to_string(), "--mode", mode].map(String::from).to_vec()).await
+}
+
+#[tauri::command]
+fn job_status(state: State<'_, AppState>) -> Value {
+    state.job.lock().unwrap().as_ref().map(|p| worker::status(p)).unwrap_or(Value::Null)
+}
+
+#[tauri::command]
+fn job_cancel(state: State<'_, AppState>) {
+    if let Some(p) = state.job.lock().unwrap().as_ref() {
+        worker::cancel(p);
+    }
+}
+
+/// Forget a finished job (the UI dismissed its result).
+#[tauri::command]
+fn job_clear(state: State<'_, AppState>) {
+    let mut slot = state.job.lock().unwrap();
+    if slot.as_ref().is_some_and(|p| !matches!(worker::status(p)["state"].as_str(), Some("running" | "starting"))) {
+        worker::cleanup(&slot.take().unwrap());
+    }
+}
+
 /// Push live metrics to the window at the user's refresh rate.
 fn start_live_loop(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
@@ -407,6 +458,7 @@ pub fn main_entry() {
                 last_live: Mutex::new(Value::Null),
                 chats: Mutex::new(Default::default()),
                 scan: Mutex::new(None),
+                job: Mutex::new(None),
             });
             start_live_loop(app.handle().clone());
             Ok(())
@@ -420,7 +472,8 @@ pub fn main_entry() {
             chat_test, chat_set_key, chat_has_key, chat_start, chat_stop,
             ai_status, ai_pull, ai_open_ollama,
             machines_list, machines_ssh_hosts, machines_add, machines_remove, machines_probe,
-            disk_scan_points, disk_scan, disk_scan_cancel
+            disk_scan_points, disk_scan, disk_scan_cancel,
+            job_scan_start, job_status, job_cancel, job_clear
         ])
         .run(tauri::generate_context!())
         .expect("error while running SysHub");

@@ -4,7 +4,7 @@
 fn main() {
     #[cfg(windows)]
     attach_console();
-    if syshub_lib::agent_entry() {
+    if syshub_lib::job_entry() || syshub_lib::agent_entry() {
         return;
     }
     syshub_lib::main_entry();

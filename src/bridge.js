@@ -77,6 +77,12 @@ if (inTauri) {
     cancelScan: () => call('disk_scan_cancel'),
     onScanProgress: (cb) => subscribe('scan:progress', cb),
 
+    // Admin jobs (one at a time): surface scan, bootable USB
+    startSurfaceScan: (number, size, mode) => call('job_scan_start', { number: String(number), size, mode }),
+    jobStatus: () => call('job_status'),
+    cancelJob: () => call('job_cancel'),
+    clearJob: () => call('job_clear'),
+
     // Other PCs and VMs
     listMachines: () => call('machines_list'),
     sshHosts: () => call('machines_ssh_hosts'),
