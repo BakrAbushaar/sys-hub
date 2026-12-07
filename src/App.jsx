@@ -14,6 +14,7 @@ import Overclocking from './sections/Overclocking.jsx'
 import SettingsSection from './sections/SettingsSection.jsx'
 import PersonalSetup from './sections/PersonalSetup.jsx'
 import DisksSection from './sections/DisksSection.jsx'
+import MachinesSection from './sections/MachinesSection.jsx'
 import { useApps } from './useApps.js'
 import { mockStatic, mockTick, MOCK_CONFIG } from './data/mock.js'
 
@@ -159,6 +160,7 @@ function App() {
   else if (section === 'settings') page = <SettingsSection {...sectionProps} />
   else if (section === 'personal') page = <PersonalSetup {...sectionProps} />
   else if (section === 'disks') page = <DisksSection {...sectionProps} />
+  else if (section === 'machines') page = <MachinesSection {...sectionProps} />
   else {
     const Section = monitor[section]
     const [title, desc] = MONITOR[section]

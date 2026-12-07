@@ -25,6 +25,7 @@ Everything is colour-coded the same way: **green** = healthy, **yellow** = getti
 | Group | Page | What it does |
 |---|---|---|
 | **Your PC** | **Overview** | A live **system map**: every part wired to the motherboard and coloured by health; click a part to open it. Below it, each part has a **›** row: hover for a hint, click for the details. *Advanced* shows the full spec sheet. |
+| | **Machines** | Your other PCs, servers and VMs as health cards (CPU, memory, fullest disk, temperature, uptime), checked every 10 s while open; click one for its live system map. Connect over **SSH with nothing installed** (uses your `~/.ssh/config` hosts and keys; Linux, macOS, Windows with OpenSSH) or pair with **`syshub --agent`** running on the other machine. |
 | | **Fresh Setup** | Pick **Gaming** or **Work**: installs the recommended apps and applies a matching power profile. Every changed power setting is saved first, so **Revert** restores your exact originals. |
 | | **Personal Setup** | Tag the apps you always want, plus a power profile and your look. Save it to a file or copy a one-line `SYSHUB1:` code; on a fresh PC load it and press **Run my setup**: it installs and configures everything. |
 | **Tools** | **Apps** | Ninite-style: tick apps from 42 curated picks and install them silently via `winget`. **★ Add to my setup** saves them to Personal Setup. |
@@ -45,21 +46,31 @@ Connect it in one of three ways (⚙ in the panel):
 - **Free cloud:** OpenRouter (free `:free` models), Groq or Google Gemini with a free API key. The key is encrypted with your OS keychain and only ever sent to the site it was made for.
 - **Custom:** any OpenAI-compatible server (LM Studio, llama.cpp, a machine on your network).
 
+## Monitor other machines
+
+- **SSH (nothing to install):** Machines → Add machine → pick a host from your SSH config (or type `user@host`). SysHub runs one small read-only script per check using your own SSH keys; it never asks for passwords.
+- **SysHub agent:** install SysHub on the other machine and run `syshub --agent` (default port 47800, `--port N` to change). It prints a pairing code; enter the machine's address and that code in Machines → Add machine. The agent serves read-only stats over plain HTTP on your local network, so use it on networks you trust.
+
 ## Run from source
+
+Needs Node 22+ and Rust (the version is pinned in `src-tauri/rust-toolchain.toml`). On Windows also the Visual Studio C++ Build Tools; on Linux `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev`.
 
 ```sh
 git clone https://github.com/BakrAbushaar/sys-hub.git
 cd sys-hub
 npm install
-npm run dev        # Vite + Electron with hot reload
-# or: npm start    # build renderer, then launch the app
+npm run dev        # Tauri window with hot reload
+npm test           # UI logic tests + Rust backend tests
+npm run dist       # installers in src-tauri/target/release/bundle
 ```
 
-Tests (config validation, SSE parser, install guard, power apply/revert, disk-action guards, setup codes, model recommendation, overclocking readiness, live system probes): `npm run test:logic`
+`npx vite` alone opens a browser preview with demo data.
 
 ## Tech
 
-Electron · React 18 · Vite · [systeminformation](https://github.com/sebhildebrandt/systeminformation) · hand-rolled SVG charts (zero chart libraries). Renderer runs with `contextIsolation` on and `nodeIntegration` off; all system access goes through a narrow IPC bridge.
+[Tauri 2](https://tauri.app) (Rust backend, the system web view for the UI) · React 18 · Vite · the [`sysinfo`](https://crates.io/crates/sysinfo) crate plus native per-OS details (CIM on Windows, `system_profiler` on macOS, `/sys` on Linux) · hand-rolled SVG charts. The UI talks to Rust through a narrow command bridge (`src/bridge.js`).
+
+Measured on a Ryzen 7 5800X (idle on the Overview): **~126 MB RAM and ~0.4% CPU, 2.3 MB Windows installer**, versus ~206 MB, ~0.7% and 78 MB for the earlier Electron build. On Windows, WebView2 runs without a GPU process (`additionalBrowserArgs`) because that measured ~70 MB lighter and halved idle CPU for this simple 2D UI.
 
 ## License
 

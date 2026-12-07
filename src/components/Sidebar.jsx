@@ -4,6 +4,7 @@ import React from 'react'
 export const NAV = [
   { group: 'Your PC', items: [
     { id: 'overview', label: 'Overview' },
+    { id: 'machines', label: 'Machines' },
     { id: 'setup', label: 'Fresh Setup' },
     { id: 'personal', label: 'Personal Setup' }
   ] },

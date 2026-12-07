@@ -1,6 +1,6 @@
 // Mock data for browser preview mode (when SysHub runs outside Electron,
 // e.g. `vite dev` in a plain browser or a static screenshot run).
-// Shapes mirror electron/sysinfo.js exactly so every component works unchanged.
+// Shapes mirror the Rust backend (src-tauri/src/system.rs) so every component works unchanged.
 
 export const MOCK_CONFIG = {
   refreshMs: 2000,

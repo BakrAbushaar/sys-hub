@@ -441,3 +441,23 @@ select { height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); b
 .ai-progress div { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.35; transition: width 0.3s; }
 .ai-progress span { position: relative; padding-left: 8px; line-height: 18px; }
 .set-row > .seg, .set-row > .swatches { justify-self: start; }
+
+/* ---- machines ---- */
+.machine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.machine { text-align: left; font: inherit; color: inherit; cursor: pointer; border-left-width: 3px; }
+.machine:hover { background: var(--subtle); }
+.machine-ok { border-left-color: var(--ok); }
+.machine-warn { border-left-color: var(--warn); }
+.machine-bad { border-left-color: var(--bad); }
+.machine-head { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.machine-head .dot { align-self: center; }
+.machine-sub { margin-left: auto; }
+.machine-os { margin: 4px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.machine-meter { grid-template-columns: 128px 1fr 44px; padding: 3px 0; }
+.machine-meter .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.machine-foot { margin-top: 6px; }
+.dot-off { background: var(--border-strong); }
+.add-machine { margin-bottom: 16px; }
+.host-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.host-chips .chip { cursor: pointer; background: transparent; font-family: inherit; }
+.host-chips .chip:hover { color: var(--text); border-color: var(--border-strong); }

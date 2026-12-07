@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import AppPicker from '../components/AppPicker.jsx'
 import { canInstall, isInstalled } from '../useApps.js'
 import { mainGpu } from '../oc.mjs'
-import PROFILES from '../../electron/power-profiles.json'
+import PROFILES from '../data/power-profiles.json'
 
 const hub = typeof window !== 'undefined' ? window.sysHub : null
 
