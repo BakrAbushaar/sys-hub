@@ -3,6 +3,7 @@
 // and can test connectivity. No electron imports — unit-testable.
 
 const ACTION_FENCE = 'syshub-action'
+const CATALOG = require('./catalog.json')
 
 function buildSystemPrompt({ staticInfo, live, config }) {
   const snapshot = summarize(staticInfo, live, config)
@@ -24,6 +25,12 @@ function buildSystemPrompt({ staticInfo, live, config }) {
     '- thresholds.cpu / thresholds.mem / thresholds.disk: number 10..100 (percent at which cards turn warm)',
     '- chat.endpoint: http(s) URL of an OpenAI-compatible server',
     '- chat.model: model name string',
+    '',
+    'To install apps for the user, propose ONE block like this (the user must click Install):',
+    '```' + ACTION_FENCE,
+    '{"install": ["Valve.Steam", "Discord.Discord"]}',
+    '```',
+    `Installable app ids (use only these): ${CATALOG.map((a) => `${a.id} (${a.name})`).join(', ')}`,
     '',
     'Keep answers concise. Use short paragraphs or small lists. No markdown headings.',
     '',
@@ -75,10 +82,11 @@ function parseSseLine(line) {
   }
 }
 
-async function streamChat({ endpoint, model, messages, signal, onDelta }) {
+async function streamChat({ endpoint, apiKey, model, messages, signal, onDelta }) {
   const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(apiKey) },
+    redirect: apiKey ? 'error' : 'follow', // a redirect must never carry the key elsewhere
     body: JSON.stringify({ model: model || undefined, messages, stream: true }),
     signal
   })
@@ -113,39 +121,35 @@ async function streamChat({ endpoint, model, messages, signal, onDelta }) {
   }
 }
 
+function authHeaders(apiKey) {
+  return apiKey ? { Authorization: `Bearer ${apiKey}` } : {}
+}
+
+// ".../chat/completions" -> ".../models" works for Ollama, LM Studio, OpenRouter, Groq and Gemini.
+function modelsUrl(endpoint) {
+  const clean = String(endpoint || '').trim().replace(/\/+$/, '')
+  if (/\/chat\/completions$/i.test(clean)) return clean.replace(/\/chat\/completions$/i, '/models')
+  return `${clean.replace(/\/v1$/i, '')}/v1/models`
+}
+
 // Try to reach an OpenAI-compatible server and list its models.
-async function testEndpoint(endpoint) {
+async function testEndpoint(endpoint, apiKey) {
   const clean = String(endpoint || '').trim()
   if (!clean) return { ok: false, error: 'No endpoint URL given.' }
   if (!/^https?:\/\//i.test(clean)) return { ok: false, error: 'URL must start with http:// or https://' }
-
-  // Derive the server base from whatever suffix the user pasted.
-  const base = clean
-    .replace(/\/v1\/chat\/completions\/?$/i, '')
-    .replace(/\/chat\/completions\/?$/i, '')
-    .replace(/\/+$/, '')
-
   try {
-    const res = await fetch(`${base}/v1/models`, { signal: AbortSignal.timeout(5000) })
+    const res = await fetch(modelsUrl(clean), { headers: authHeaders(apiKey), redirect: apiKey ? 'error' : 'follow', signal: AbortSignal.timeout(8000) })
     if (res.ok) {
       const data = await res.json()
-      const models = (data.data || []).map((m) => m.id).filter(Boolean)
+      const models = (data.data || data.models || []).map((m) => (m.id || m.name || '').replace(/^models\//, '')).filter(Boolean)
       return { ok: true, models }
     }
-    // Ollama's native API doesn't serve /v1/models on old versions — try /api/tags.
-    if (/localhost|127\.0\.0\.1/.test(base)) {
-      const res2 = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(5000) })
-      if (res2.ok) {
-        const data2 = await res2.json()
-        const models = (data2.models || []).map((m) => m.name).filter(Boolean)
-        return { ok: true, models }
-      }
-    }
+    if (res.status === 401 || res.status === 403) return { ok: false, error: 'The server refused the API key. Check it and try again.' }
     return { ok: false, error: `Server replied HTTP ${res.status}.` }
   } catch (err) {
-    if (err.name === 'TimeoutError') return { ok: false, error: 'Timed out after 5s — is the server running?' }
+    if (err.name === 'TimeoutError') return { ok: false, error: 'Timed out after 8s. Is the server running?' }
     return { ok: false, error: err.message || 'Connection failed.' }
   }
 }
 
-module.exports = { buildSystemPrompt, summarize, parseSseLine, streamChat, testEndpoint, ACTION_FENCE }
+module.exports = { buildSystemPrompt, summarize, parseSseLine, streamChat, testEndpoint, modelsUrl, ACTION_FENCE }

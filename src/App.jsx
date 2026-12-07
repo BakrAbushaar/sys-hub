@@ -11,6 +11,9 @@ import SoftwareSection from './sections/SoftwareSection.jsx'
 import AppsSection from './sections/AppsSection.jsx'
 import FreshSetup from './sections/FreshSetup.jsx'
 import Overclocking from './sections/Overclocking.jsx'
+import SettingsSection from './sections/SettingsSection.jsx'
+import PersonalSetup from './sections/PersonalSetup.jsx'
+import DisksSection from './sections/DisksSection.jsx'
 import { useApps } from './useApps.js'
 import { mockStatic, mockTick, MOCK_CONFIG } from './data/mock.js'
 
@@ -89,6 +92,20 @@ function App() {
     })
   }, [])
 
+  const configRef = useRef(config)
+  configRef.current = config
+
+  // Appearance from Settings: theme / accent / density live on <html>.
+  useEffect(() => {
+    const ui = config?.ui
+    if (!ui) return
+    const root = document.documentElement
+    root.dataset.theme = ui.theme === 'system' ? '' : ui.theme
+    if (ui.theme === 'system') delete root.dataset.theme
+    root.dataset.accent = ui.accent
+    root.dataset.density = ui.density
+  }, [config?.ui])
+
   const setConfig = useCallback(
     async (patch) => {
       try {
@@ -97,7 +114,7 @@ function App() {
           next = await window.sysHub.setConfig(patch)
         } else {
           // mock mode: merge locally so the UI stays interactive in preview
-          next = JSON.parse(JSON.stringify(MOCK_CONFIG))
+          next = JSON.parse(JSON.stringify(configRef.current || MOCK_CONFIG))
           for (const [k, v] of Object.entries(patch)) {
             if (v && typeof v === 'object' && !Array.isArray(v)) next[k] = { ...next[k], ...v }
             else next[k] = v
@@ -139,6 +156,9 @@ function App() {
   else if (section === 'setup') page = <FreshSetup {...sectionProps} />
   else if (section === 'apps') page = <AppsSection {...sectionProps} />
   else if (section === 'overclock') page = <Overclocking {...sectionProps} />
+  else if (section === 'settings') page = <SettingsSection {...sectionProps} />
+  else if (section === 'personal') page = <PersonalSetup {...sectionProps} />
+  else if (section === 'disks') page = <DisksSection {...sectionProps} />
   else {
     const Section = monitor[section]
     const [title, desc] = MONITOR[section]
@@ -172,6 +192,7 @@ function App() {
           setConfig={setConfig}
           staticInfo={staticInfo}
           live={live}
+          apps={apps}
           onClose={() => setChatOpen(false)}
         />
       )}

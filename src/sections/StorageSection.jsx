@@ -1,3 +1,4 @@
+import { levelOf } from '../health.js'
 import React from 'react'
 import InfoCard, { ThresholdSlider } from '../components/InfoCard.jsx'
 import { BarMeter } from '../components/charts.jsx'
@@ -40,7 +41,7 @@ export default function StorageSection({ staticInfo, live, config, setConfig }) 
                   {fmtGb((p.usePct / 100) * p.sizeGb)} of {fmtGb(p.sizeGb)} · {fmtPct(p.usePct)} {p.type ? `· ${p.type}` : ''}
                 </span>
               </div>
-              <BarMeter pct={p.usePct} warn={p.usePct >= config.thresholds.disk} />
+              <BarMeter pct={p.usePct} level={levelOf('disk', p.usePct, config)} />
             </div>
           ))}
         </div>

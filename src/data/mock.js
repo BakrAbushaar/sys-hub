@@ -6,6 +6,9 @@ export const MOCK_CONFIG = {
   refreshMs: 2000,
   tempUnit: 'c',
   thresholds: { cpu: 85, mem: 90, disk: 90 },
+  critical: { cpu: 95, mem: 97, disk: 95 },
+  ui: { theme: 'system', accent: 'blue', density: 'comfortable' },
+  personal: { name: '', apps: [], power: '', applyUi: true },
   chat: { endpoint: '', model: '' }
 }
 

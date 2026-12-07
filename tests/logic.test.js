@@ -101,6 +101,82 @@ test('summarize trims large snapshots', () => {
   assert.strictEqual(summary.os.platform, 'linux')
 })
 
+test('new settings validate: ui, critical levels, personal setup', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'syshub-cfg-'))
+  try {
+    assert.throws(() => configStore.save(dir, { ui: { theme: 'neon' } }), /ui.theme/)
+    assert.throws(() => configStore.save(dir, { ui: { accent: 'green' } }), /ui.accent/) // green means "healthy"
+    assert.throws(() => configStore.save(dir, { personal: { apps: ['Valve.Steam', 'evil.app'] } }), /unknown apps/)
+    assert.throws(() => configStore.save(dir, { personal: { power: 'turbo' } }), /personal.power/)
+    assert.throws(() => configStore.save(dir, { critical: { cpu: 50 } }), /Red level/) // below yellow (85)
+    configStore.save(dir, { thresholds: { cpu: 40 } })
+    configStore.save(dir, { critical: { cpu: 50 } }) // fine once yellow is lower
+    const cfg = configStore.save(dir, { ui: { theme: 'dark', accent: 'violet' }, personal: { apps: ['Valve.Steam', 'Valve.Steam'], power: 'gaming' } })
+    assert.deepStrictEqual(cfg.personal.apps, ['Valve.Steam'])
+    assert.strictEqual(cfg.ui.density, 'comfortable') // untouched sibling kept
+    assert.strictEqual(configStore.load(dir).critical.cpu, 50)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+console.log('disks:')
+const disks = require('../electron/disks')
+test('disk actions refuse bad input and protect C:', () => {
+  assert.throws(() => disks.renameScript('E', "x'; Format-Volume"), /Name can use/)
+  assert.throws(() => disks.renameScript('EE', 'ok'), /single letter/)
+  assert.throws(() => disks.letterScript('C', 'D'), /keeps its letter/)
+  assert.throws(() => disks.setupScript('1; rm', 'x'), /Invalid disk number/)
+  assert.throws(() => disks.onlineScript(''), /Invalid disk number/) // '' must not become disk 0
+  assert.throws(() => disks.onlineScript(null), /Invalid disk number/)
+  assert.throws(() => disks.onlineScript('0x10'), /Invalid disk number/)
+  assert.match(disks.setupScript(3, 'x'), /'USB','SD','MMC'/) // sticks can hold data without a partition table
+  assert.match(disks.renameScript('e', 'Games 2'), /-DriveLetter E -NewFileSystemLabel 'Games 2'/)
+  // setup re-checks emptiness inside the elevated script, before Initialize-Disk
+  const s = disks.setupScript(3, 'New')
+  assert.ok(s.indexOf("-ne 'RAW'") < s.indexOf('Initialize-Disk'))
+})
+test('disk listing shapes single objects, hidden partitions and fullness', () => {
+  const raw = JSON.stringify({
+    disks: { Number: 1, FriendlyName: 'Test', Size: 1e12, PartitionStyle: 'RAW', NumberOfPartitions: 0, IsBoot: false, IsSystem: false },
+    parts: [],
+    vols: []
+  })
+  const [d] = disks.shape(raw)
+  assert.strictEqual(d.empty, true)
+  const raw2 = JSON.stringify({
+    disks: [{ Number: 0, FriendlyName: 'Sys', Size: 2e12, PartitionStyle: 'GPT', NumberOfPartitions: 2, IsBoot: true, IsSystem: true }],
+    parts: [{ DiskNumber: 0, PartitionNumber: 1, DriveLetter: '', Size: 1e8, Type: 'System' }, { DiskNumber: 0, PartitionNumber: 2, DriveLetter: 'C', Size: 2e12, Type: 'Basic' }],
+    vols: [{ DriveLetter: 'C', FileSystemLabel: 'Windows', FileSystem: 'NTFS', Size: 1000, SizeRemaining: 250 }]
+  })
+  const [s] = disks.shape(raw2)
+  assert.strictEqual(s.system, true)
+  assert.strictEqual(s.empty, false)
+  assert.strictEqual(s.partitions[1].usedPct, 75)
+  assert.strictEqual(s.partitions[0].usedPct, null)
+})
+
+console.log('ai:')
+const aiLocal = require('../electron/ai')
+test('models URL works for local servers and every free cloud provider', () => {
+  assert.strictEqual(chat.modelsUrl('http://127.0.0.1:11434/v1/chat/completions'), 'http://127.0.0.1:11434/v1/models')
+  assert.strictEqual(chat.modelsUrl('https://openrouter.ai/api/v1/chat/completions'), 'https://openrouter.ai/api/v1/models')
+  assert.strictEqual(chat.modelsUrl('https://api.groq.com/openai/v1/chat/completions'), 'https://api.groq.com/openai/v1/models')
+  assert.strictEqual(chat.modelsUrl('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'), 'https://generativelanguage.googleapis.com/v1beta/openai/models')
+  assert.strictEqual(chat.modelsUrl('http://host:1234/v1'), 'http://host:1234/v1/models')
+})
+test('Ollama pull progress parsing and model allowlist', async () => {
+  assert.deepStrictEqual(aiLocal.parsePullLine('{"status":"pulling abc","total":200,"completed":50}'), { status: 'pulling abc', pct: 25 })
+  assert.deepStrictEqual(aiLocal.parsePullLine('{"status":"success"}'), { status: 'success', pct: null })
+  assert.deepStrictEqual(aiLocal.parsePullLine('{"error":"no space"}'), { error: 'no space' })
+  assert.strictEqual(aiLocal.parsePullLine('junk'), null)
+})
+test('system prompt lists only catalog apps for install actions', () => {
+  const prompt = chat.buildSystemPrompt({ staticInfo: null, live: null, config: null })
+  assert.ok(prompt.includes('"install"'))
+  assert.ok(prompt.includes('Valve.Steam (Steam)'))
+})
+
 console.log('apps:')
 const apps = require('../electron/apps')
 test('catalog ids are unique and every app has a download page', () => {
@@ -152,6 +228,28 @@ test('setting index parsing and set arguments', () => {
 })
 
 async function main() {
+  await testAsync('local model recommendation scales with memory', async () => {
+    const { recommendModel } = await import('../src/ai.mjs')
+    assert.strictEqual(recommendModel({ ramGb: 4 }).tag, 'qwen3:0.6b')
+    assert.strictEqual(recommendModel({ ramGb: 8 }).tag, 'qwen3:1.7b')
+    assert.strictEqual(recommendModel({ ramGb: 16 }).tag, 'qwen3:4b')
+    assert.strictEqual(recommendModel({ ramGb: 32 }).tag, 'qwen3:8b')
+    assert.strictEqual(recommendModel({ ramGb: 128, vramGb: 24 }).tag, 'qwen3:8b') // capped: small but capable
+    assert.strictEqual(recommendModel({ ramGb: 8, vramGb: 12 }).tag, 'qwen3:8b') // GPU memory counts
+    assert.strictEqual(recommendModel({ ramGb: 2 }).tooSmall, false) // 0.6b still fits
+    assert.strictEqual(recommendModel({ ramGb: 1 }).tooSmall, true)
+  })
+
+  await testAsync('setup code round-trips and rejects junk', async () => {
+    const { encodeSetup, decodeSetup } = await import('../src/setupCode.mjs')
+    const setup = { personal: { name: 'Bakr’s rig ✓', apps: ['Valve.Steam'], power: 'gaming', applyUi: true }, ui: { theme: 'dark' }, extra: 'dropped' }
+    const back = decodeSetup(encodeSetup(setup))
+    assert.deepStrictEqual(back.personal, setup.personal)
+    assert.strictEqual(back.extra, undefined)
+    assert.throws(() => decodeSetup('hello'), /SYSHUB1/)
+    assert.throws(() => decodeSetup(encodeSetup({ ui: {} }).replace('SYSHUB1:', 'SYSHUB1:')), /no personal setup/)
+  })
+
   await testAsync('overclocking readiness reads CPU, board and RAM', async () => {
     const { ocReadiness } = await import('../src/oc.mjs')
     const intelK = ocReadiness({ cpu: { brand: 'Intel Core i7-13700K', manufacturer: 'GenuineIntel' }, board: { model: 'ROG STRIX Z790-E' }, memModules: [{ type: 'DDR5', clockMhz: 4800 }], gpus: [], battery: null })

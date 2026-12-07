@@ -1,7 +1,7 @@
 {
   "name": "sys-hub",
   "productName": "SysHub",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "A beautiful one-stop hub for everything about your PC — live hardware stats, visualizations, plain-language explanations, and a built-in AI assistant.",
   "author": "Bakr Abushaar <bakrabushaar@gmail.com>",
   "license": "MIT",

@@ -2,7 +2,7 @@
 
 **Your machine, explained.** A one-stop hub for everything about your PC — live hardware stats, beautiful visualizations, plain-language explanations of every component, and a built-in AI assistant that can help you change settings.
 
-Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): specs in plain words, one-click app installs, a fresh-setup wizard for gaming or work, and an **ⓘ button on every card** that explains what the thing actually is.
+Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): a live diagram of your PC in green/yellow/red, one-click app installs, a fresh-setup wizard, a portable personal setup, disk setup, and an AI assistant that runs locally or on a free cloud model.
 
 ## Install (one line)
 
@@ -20,34 +20,30 @@ irm https://raw.githubusercontent.com/BakrAbushaar/sys-hub/main/install.ps1 | ie
 
 ## What's inside
 
-The sidebar is grouped by what you're trying to do:
+Everything is colour-coded the same way: **green** = healthy, **yellow** = getting high, **red** = full or critical (you set both levels in Settings).
 
 | Group | Page | What it does |
 |---|---|---|
-| **Your PC** | **Overview** | Every spec in one place. *Simple* shows plain words (processor, memory, graphics, storage, board, system) plus live usage; *Advanced* shows the full spec sheet: RAM sticks, BIOS, drives, volumes, displays, adapters. |
-| | **Fresh Setup** | A 4-step wizard for a new PC: pick **Gaming** or **Work**, install the recommended apps, apply a matching power profile (Gaming: High performance plan, no sleep on AC; Work: Balanced plan, CPU capped at 80% on battery, Battery saver at 30%, shorter battery timeouts), then a finishing checklist. Your previous power plan is saved and one click reverts it. |
-| **Tools** | **Apps** | Ninite-style installer: tick apps from 41 curated picks (browsers, messaging, gaming, media, productivity, developer, utilities, monitoring & tuning) and install them all silently through `winget`. Already-installed apps are detected. |
-| | **Overclocking** | Checks if your CPU, motherboard chipset, RAM (XMP/EXPO) and GPU can be overclocked, shows live temps/clocks against safe limits, a vendor-specific step-by-step guide (Intel multiplier or AMD PBO + Curve Optimizer, GPU via Afterburner, stress testing, recovery), one-click toolkit install, and a *Restart into BIOS* button. SysHub never changes BIOS settings itself. |
-| **Live monitor** | CPU · Memory · Storage · Network · Graphics · System | Live charts, per-core load, thresholds and an **ⓘ** explanation on every card. |
+| **Your PC** | **Overview** | A live **system map**: every part wired to the motherboard and coloured by health; click a part to open it. Below it, each part has a **›** row: hover for a hint, click for the details. *Advanced* shows the full spec sheet. |
+| | **Fresh Setup** | Pick **Gaming** or **Work**: installs the recommended apps and applies a matching power profile. Every changed power setting is saved first, so **Revert** restores your exact originals. |
+| | **Personal Setup** | Tag the apps you always want, plus a power profile and your look. Save it to a file or copy a one-line `SYSHUB1:` code; on a fresh PC load it and press **Run my setup**: it installs and configures everything. |
+| **Tools** | **Apps** | Ninite-style: tick apps from 42 curated picks and install them silently via `winget`. **★ Add to my setup** saves them to Personal Setup. |
+| | **Disk setup** | Each disk drawn to scale with its partitions and how full they are. Rename drives, change drive letters, bring offline disks online, and set up a **new empty disk** (one partition, NTFS, a letter). Only truly empty, non-USB, non-system disks can be set up, and you type `ERASE` to confirm. |
+| | **Overclocking** | Can your CPU, board, RAM and GPU overclock; live temps vs safe limits; a step-by-step guide; toolkit install; *Restart into BIOS*. |
+| **Live monitor** | CPU · Memory · Storage · Network · Graphics · System | Live charts and per-core heatmaps in health colours, with an **ⓘ** explanation on every card. |
+| | **Settings** | Theme (match Windows / light / dark), accent colour, density, your yellow/red levels per metric, update rate, °C/°F. |
 
-App installs, power profiles and *Restart into BIOS* are Windows-only; on macOS/Linux the Apps page links to each official download page.
+App installs, power profiles, disk setup and *Restart into BIOS* are Windows-only; elsewhere SysHub shows download links and guidance.
 
 ## AI Assistant
 
-Press **✦ Assistant** (or the sidebar button) to open a chat panel that:
+Press **AI assistant** to chat about *your* machine using live stats, get plain-language explanations, and let it **propose settings changes or app installs**. Nothing happens until you click.
 
-- answers questions about *your* machine using live stats ("why is RAM so full?")
-- explains any component in plain language
-- can **propose settings changes** — they appear as an "Apply" chip and nothing happens until you click it
+Connect it in one of three ways (⚙ in the panel):
 
-It talks to **any local, OpenAI-compatible endpoint** — no API keys, no cloud:
-
-| Server | Endpoint to paste |
-|---|---|
-| [Ollama](https://ollama.com) | `http://127.0.0.1:11434/v1/chat/completions` |
-| [LM Studio](https://lmstudio.ai) | `http://127.0.0.1:1234/v1/chat/completions` |
-
-Set it in the assistant's ⚙ settings (Save & test verifies the connection and lists models). Without an endpoint, everything else still works — only the chat is disabled.
+- **On this PC (private, offline):** SysHub recommends a small model sized to your RAM/GPU (Qwen3 0.6B–8B), installs [Ollama](https://ollama.com), downloads the model with a progress bar and connects to it.
+- **Free cloud:** OpenRouter (free `:free` models), Groq or Google Gemini with a free API key. The key is encrypted with your OS keychain and only ever sent to the site it was made for.
+- **Custom:** any OpenAI-compatible server (LM Studio, llama.cpp, a machine on your network).
 
 ## Run from source
 
@@ -59,7 +55,7 @@ npm run dev        # Vite + Electron with hot reload
 # or: npm start    # build renderer, then launch the app
 ```
 
-Tests (config validation, SSE parser, app catalog + install guard, power profiles, overclocking readiness, live system probes): `npm run test:logic`
+Tests (config validation, SSE parser, install guard, power apply/revert, disk-action guards, setup codes, model recommendation, overclocking readiness, live system probes): `npm run test:logic`
 
 ## Tech
 

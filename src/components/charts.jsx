@@ -3,6 +3,7 @@
 // consistent.
 
 import React, { useId } from 'react'
+import { LEVEL_COLOR, level as levelFn } from '../health.js'
 
 // ---- Sparkline with soft area fill ---------------------------------------
 export function Sparkline({ data = [], color = 'var(--accent)', height = 48, max }) {
@@ -41,7 +42,8 @@ export function Sparkline({ data = [], color = 'var(--accent)', height = 48, max
 }
 
 // ---- Circular gauge -------------------------------------------------------
-export function GaugeRing({ pct = 0, size = 132, stroke = 8, color = 'var(--accent)', label, sub }) {
+export function GaugeRing({ pct = 0, size = 132, stroke = 8, level, color, label, sub }) {
+  color = color || LEVEL_COLOR[level || 'ok']
   const gid = useId().replace(/[:]/g, '')
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -79,12 +81,13 @@ export function GaugeRing({ pct = 0, size = 132, stroke = 8, color = 'var(--acce
 }
 
 // ---- Horizontal meter bar --------------------------------------------------
-export function BarMeter({ pct = 0, color, warn = false }) {
+export function BarMeter({ pct = 0, color, warn = false, level }) {
   const clamped = Math.max(0, Math.min(100, pct))
+  const lvl = level || (warn ? 'warn' : 'ok')
   return (
     <div className="bar-track">
       <div
-        className={`bar-fill ${warn ? 'bar-warn' : ''}`}
+        className={`bar-fill bar-${lvl}`}
         style={{ width: `${clamped}%`, background: color || undefined }}
       />
     </div>
@@ -92,19 +95,20 @@ export function BarMeter({ pct = 0, color, warn = false }) {
 }
 
 // ---- Per-core heatmap grid --------------------------------------------------
-export function CoreGrid({ cores = [], threshold = 85 }) {
+export function CoreGrid({ cores = [], threshold = 85, critical = 95 }) {
   if (!cores.length) return <div className="muted small">No per-core data.</div>
   return (
     <div className="core-grid">
       {cores.map((c) => {
         const intensity = Math.max(0.06, Math.min(1, c.loadPct / 100))
-        const hot = c.loadPct >= threshold
+        const lvl = levelFn(c.loadPct, threshold, critical)
+        const hot = lvl !== 'ok'
         return (
           <div
             key={c.core}
             className={`core-cell ${hot ? 'core-hot' : ''}`}
             title={`Core ${c.core}: ${Math.round(c.loadPct)}%`}
-            style={{ background: `color-mix(in srgb, var(--accent) ${Math.round(intensity * 70)}%, var(--surface))` }}
+            style={{ background: `color-mix(in srgb, ${LEVEL_COLOR[lvl]} ${Math.round(intensity * 70)}%, var(--surface))` }}
           >
             <span>{c.core}</span>
           </div>

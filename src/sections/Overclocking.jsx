@@ -3,6 +3,7 @@ import { BarMeter } from '../components/charts.jsx'
 import { ocReadiness, TEMP_LIMITS } from '../oc.mjs'
 import { canInstall, isInstalled } from '../useApps.js'
 import { fmtTemp } from '../format.js'
+import { tempLevel } from '../health.js'
 
 const hub = typeof window !== 'undefined' ? window.sysHub : null
 
@@ -92,7 +93,7 @@ export default function Overclocking({ staticInfo, live, apps, config }) {
             {Number.isFinite(temp) ? (
               <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                 <span style={{ width: 64 }}>{toF(temp)}</span>
-                <BarMeter pct={(temp / TEMP_LIMITS.cpu) * 100} warn={temp >= TEMP_LIMITS.cpu - 10} />
+                <BarMeter pct={(temp / TEMP_LIMITS.cpu) * 100} level={tempLevel(temp)} />
               </span>
             ) : 'Not reported by Windows. Use HWiNFO for temperatures.'}
           </span>

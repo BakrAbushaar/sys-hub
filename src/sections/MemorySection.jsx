@@ -1,3 +1,4 @@
+import { levelOf, LEVEL_COLOR } from '../health.js'
 import React from 'react'
 import InfoCard, { ThresholdSlider } from '../components/InfoCard.jsx'
 import { Sparkline, GaugeRing, StackBar } from '../components/charts.jsx'
@@ -13,13 +14,13 @@ export default function MemorySection({ staticInfo, live, config, setConfig, his
       <InfoCard
         title="Memory in use"
         infoId="mem_usage"
-        warm={usedPct >= config.thresholds.mem}
+        level={levelOf('mem', usedPct, config)}
         settings={<ThresholdSlider label="Warn above" value={config.thresholds.mem} onChange={(v) => setConfig({ thresholds: { mem: v } })} />}
       >
         <div className="card-body-row">
-          <GaugeRing pct={usedPct} size={140} color="var(--accent-2)" label="RAM" sub={mem ? `${fmtGb(mem.usedGb)} of ${fmtGb(mem.totalGb)}` : undefined} />
+          <GaugeRing pct={usedPct} level={levelOf('mem', usedPct, config)} size={140} label="RAM" sub={mem ? `${fmtGb(mem.usedGb)} of ${fmtGb(mem.totalGb)}` : undefined} />
           <div className="card-body-chart">
-            <Sparkline data={history.memPct} color="var(--accent-2)" height={80} max={100} />
+            <Sparkline data={history.memPct} color={LEVEL_COLOR[levelOf('mem', usedPct, config)]} height={80} max={100} />
             <span className="muted tiny">live usage history</span>
           </div>
         </div>

@@ -370,5 +370,13 @@
   "desc": "Drive speed test",
   "url": "https://crystalmark.info/en/software/crystaldiskmark/",
   "for": []
+ },
+ {
+  "id": "Ollama.Ollama",
+  "name": "Ollama",
+  "cat": "AI",
+  "desc": "Run AI models privately on your own PC",
+  "url": "https://ollama.com/download",
+  "for": []
  }
 ]

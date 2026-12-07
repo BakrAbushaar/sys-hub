@@ -4,10 +4,12 @@ import React from 'react'
 export const NAV = [
   { group: 'Your PC', items: [
     { id: 'overview', label: 'Overview' },
-    { id: 'setup', label: 'Fresh Setup' }
+    { id: 'setup', label: 'Fresh Setup' },
+    { id: 'personal', label: 'Personal Setup' }
   ] },
   { group: 'Tools', items: [
     { id: 'apps', label: 'Apps' },
+    { id: 'disks', label: 'Disk setup' },
     { id: 'overclock', label: 'Overclocking' }
   ] },
   { group: 'Live monitor', items: [
@@ -51,6 +53,7 @@ export default function Sidebar({ section, setSection, chatOpen, onToggleChat, h
       </nav>
 
       <div className="sidebar-foot">
+        <button className={`nav-item ${section === 'settings' ? 'nav-active' : ''}`} aria-current={section === 'settings' ? 'page' : undefined} onClick={() => setSection('settings')}>Settings</button>
         <button className={`btn btn-chat ${chatOpen ? 'btn-accent' : ''}`} onClick={onToggleChat}>
           AI assistant
         </button>

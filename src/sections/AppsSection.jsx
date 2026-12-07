@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import AppPicker from '../components/AppPicker.jsx'
 import { canInstall } from '../useApps.js'
 
-export default function AppsSection({ apps }) {
+export default function AppsSection({ apps, config, setConfig }) {
   const [picked, setPicked] = useState(new Set())
   const [q, setQ] = useState('')
   const needle = q.trim().toLowerCase()
@@ -29,6 +29,12 @@ export default function AppsSection({ apps }) {
             {apps.installed === null ? 'Checking what’s installed…' : apps.busy ? 'Installing…' : `${ids.length} selected`}
           </span>
           {ids.length > 0 && !apps.busy && <button className="btn btn-ghost" onClick={() => setPicked(new Set())}>Clear</button>}
+          {ids.length > 0 && (
+            <button className="btn" title="Save these to Personal Setup so a new PC gets them too"
+              onClick={() => setConfig({ personal: { apps: [...new Set([...config.personal.apps, ...ids])] } })}>
+              ★ Add to my setup
+            </button>
+          )}
           <button
             className="btn btn-accent"
             disabled={!ids.length || apps.busy}
