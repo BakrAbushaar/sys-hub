@@ -1,0 +1,374 @@
+[
+ {
+  "id": "Google.Chrome",
+  "name": "Chrome",
+  "cat": "Browsers",
+  "desc": "Google’s browser",
+  "url": "https://www.google.com/chrome/",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Mozilla.Firefox",
+  "name": "Firefox",
+  "cat": "Browsers",
+  "desc": "Private, open-source browser",
+  "url": "https://www.mozilla.org/firefox/",
+  "for": []
+ },
+ {
+  "id": "Brave.Brave",
+  "name": "Brave",
+  "cat": "Browsers",
+  "desc": "Blocks ads and trackers by default",
+  "url": "https://brave.com/",
+  "for": [
+   "gaming"
+  ]
+ },
+ {
+  "id": "Opera.OperaGX",
+  "name": "Opera GX",
+  "cat": "Browsers",
+  "desc": "Browser with RAM/CPU limiters for gamers",
+  "url": "https://www.opera.com/gx",
+  "for": []
+ },
+ {
+  "id": "Discord.Discord",
+  "name": "Discord",
+  "cat": "Messaging",
+  "desc": "Voice and text chat",
+  "url": "https://discord.com/download",
+  "for": [
+   "gaming"
+  ]
+ },
+ {
+  "id": "SlackTechnologies.Slack",
+  "name": "Slack",
+  "cat": "Messaging",
+  "desc": "Team chat",
+  "url": "https://slack.com/downloads",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Zoom.Zoom",
+  "name": "Zoom",
+  "cat": "Messaging",
+  "desc": "Video meetings",
+  "url": "https://zoom.us/download",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Microsoft.Teams",
+  "name": "Teams",
+  "cat": "Messaging",
+  "desc": "Microsoft meetings and chat",
+  "url": "https://www.microsoft.com/microsoft-teams/download-app",
+  "for": []
+ },
+ {
+  "id": "Valve.Steam",
+  "name": "Steam",
+  "cat": "Gaming",
+  "desc": "The biggest PC game store",
+  "url": "https://store.steampowered.com/about/",
+  "for": [
+   "gaming"
+  ]
+ },
+ {
+  "id": "EpicGames.EpicGamesLauncher",
+  "name": "Epic Games",
+  "cat": "Gaming",
+  "desc": "Epic store, free weekly games",
+  "url": "https://store.epicgames.com/download",
+  "for": [
+   "gaming"
+  ]
+ },
+ {
+  "id": "ElectronicArts.EADesktop",
+  "name": "EA app",
+  "cat": "Gaming",
+  "desc": "EA games",
+  "url": "https://www.ea.com/ea-app",
+  "for": []
+ },
+ {
+  "id": "Ubisoft.Connect",
+  "name": "Ubisoft Connect",
+  "cat": "Gaming",
+  "desc": "Ubisoft games",
+  "url": "https://ubisoftconnect.com/",
+  "for": []
+ },
+ {
+  "id": "GOG.Galaxy",
+  "name": "GOG Galaxy",
+  "cat": "Gaming",
+  "desc": "DRM-free games, all launchers in one",
+  "url": "https://www.gog.com/galaxy",
+  "for": []
+ },
+ {
+  "id": "VideoLAN.VLC",
+  "name": "VLC",
+  "cat": "Media",
+  "desc": "Plays any video or audio file",
+  "url": "https://www.videolan.org/vlc/",
+  "for": [
+   "gaming",
+   "work"
+  ]
+ },
+ {
+  "id": "Spotify.Spotify",
+  "name": "Spotify",
+  "cat": "Media",
+  "desc": "Music streaming",
+  "url": "https://www.spotify.com/download/",
+  "for": []
+ },
+ {
+  "id": "OBSProject.OBSStudio",
+  "name": "OBS Studio",
+  "cat": "Media",
+  "desc": "Record and stream your screen",
+  "url": "https://obsproject.com/",
+  "for": [
+   "gaming"
+  ]
+ },
+ {
+  "id": "HandBrake.HandBrake",
+  "name": "HandBrake",
+  "cat": "Media",
+  "desc": "Convert and shrink videos",
+  "url": "https://handbrake.fr/",
+  "for": []
+ },
+ {
+  "id": "Audacity.Audacity",
+  "name": "Audacity",
+  "cat": "Media",
+  "desc": "Audio editor",
+  "url": "https://www.audacityteam.org/",
+  "for": []
+ },
+ {
+  "id": "Notion.Notion",
+  "name": "Notion",
+  "cat": "Productivity",
+  "desc": "Notes, docs and tasks",
+  "url": "https://www.notion.so/desktop",
+  "for": []
+ },
+ {
+  "id": "Obsidian.Obsidian",
+  "name": "Obsidian",
+  "cat": "Productivity",
+  "desc": "Local Markdown notes",
+  "url": "https://obsidian.md/",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "TheDocumentFoundation.LibreOffice",
+  "name": "LibreOffice",
+  "cat": "Productivity",
+  "desc": "Free office suite",
+  "url": "https://www.libreoffice.org/",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Adobe.Acrobat.Reader.64-bit",
+  "name": "Acrobat Reader",
+  "cat": "Productivity",
+  "desc": "PDF reader",
+  "url": "https://get.adobe.com/reader/",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Microsoft.VisualStudioCode",
+  "name": "VS Code",
+  "cat": "Developer",
+  "desc": "Code editor",
+  "url": "https://code.visualstudio.com/",
+  "for": []
+ },
+ {
+  "id": "Git.Git",
+  "name": "Git",
+  "cat": "Developer",
+  "desc": "Version control",
+  "url": "https://git-scm.com/",
+  "for": []
+ },
+ {
+  "id": "OpenJS.NodeJS.LTS",
+  "name": "Node.js LTS",
+  "cat": "Developer",
+  "desc": "JavaScript runtime",
+  "url": "https://nodejs.org/",
+  "for": []
+ },
+ {
+  "id": "Python.Python.3.12",
+  "name": "Python 3.12",
+  "cat": "Developer",
+  "desc": "Python runtime",
+  "url": "https://www.python.org/downloads/",
+  "for": []
+ },
+ {
+  "id": "Microsoft.WindowsTerminal",
+  "name": "Windows Terminal",
+  "cat": "Developer",
+  "desc": "Modern terminal with tabs",
+  "url": "https://aka.ms/terminal",
+  "for": []
+ },
+ {
+  "id": "7zip.7zip",
+  "name": "7-Zip",
+  "cat": "Utilities",
+  "desc": "Open zip, rar and 7z files",
+  "url": "https://www.7-zip.org/",
+  "for": [
+   "gaming",
+   "work"
+  ]
+ },
+ {
+  "id": "voidtools.Everything",
+  "name": "Everything",
+  "cat": "Utilities",
+  "desc": "Instant file search",
+  "url": "https://www.voidtools.com/",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Microsoft.PowerToys",
+  "name": "PowerToys",
+  "cat": "Utilities",
+  "desc": "Window layouts, color picker and more",
+  "url": "https://aka.ms/powertoys",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "ShareX.ShareX",
+  "name": "ShareX",
+  "cat": "Utilities",
+  "desc": "Screenshots and screen recording",
+  "url": "https://getsharex.com/",
+  "for": []
+ },
+ {
+  "id": "Notepad++.Notepad++",
+  "name": "Notepad++",
+  "cat": "Utilities",
+  "desc": "Text editor",
+  "url": "https://notepad-plus-plus.org/",
+  "for": []
+ },
+ {
+  "id": "Bitwarden.Bitwarden",
+  "name": "Bitwarden",
+  "cat": "Utilities",
+  "desc": "Password manager",
+  "url": "https://bitwarden.com/download/",
+  "for": [
+   "work"
+  ]
+ },
+ {
+  "id": "Malwarebytes.Malwarebytes",
+  "name": "Malwarebytes",
+  "cat": "Utilities",
+  "desc": "Malware scanner",
+  "url": "https://www.malwarebytes.com/",
+  "for": []
+ },
+ {
+  "id": "REALiX.HWiNFO",
+  "name": "HWiNFO",
+  "cat": "Monitoring & tuning",
+  "desc": "Every sensor: temps, voltages, clocks",
+  "url": "https://www.hwinfo.com/",
+  "for": [
+   "oc"
+  ]
+ },
+ {
+  "id": "CPUID.CPU-Z",
+  "name": "CPU-Z",
+  "cat": "Monitoring & tuning",
+  "desc": "CPU, board and RAM details",
+  "url": "https://www.cpuid.com/softwares/cpu-z.html",
+  "for": [
+   "oc"
+  ]
+ },
+ {
+  "id": "TechPowerUp.GPU-Z",
+  "name": "GPU-Z",
+  "cat": "Monitoring & tuning",
+  "desc": "Graphics card details and sensors",
+  "url": "https://www.techpowerup.com/gpuz/",
+  "for": [
+   "oc"
+  ]
+ },
+ {
+  "id": "Guru3D.Afterburner",
+  "name": "MSI Afterburner",
+  "cat": "Monitoring & tuning",
+  "desc": "GPU overclocking and fan curves",
+  "url": "https://www.msi.com/Landing/afterburner",
+  "for": [
+   "oc"
+  ]
+ },
+ {
+  "id": "OCBase.OCCT.Personal",
+  "name": "OCCT",
+  "cat": "Monitoring & tuning",
+  "desc": "Stability and stress tests",
+  "url": "https://www.ocbase.com/",
+  "for": [
+   "oc"
+  ]
+ },
+ {
+  "id": "CrystalDewWorld.CrystalDiskInfo",
+  "name": "CrystalDiskInfo",
+  "cat": "Monitoring & tuning",
+  "desc": "Drive health",
+  "url": "https://crystalmark.info/",
+  "for": []
+ },
+ {
+  "id": "CrystalDewWorld.CrystalDiskMark",
+  "name": "CrystalDiskMark",
+  "cat": "Monitoring & tuning",
+  "desc": "Drive speed test",
+  "url": "https://crystalmark.info/",
+  "for": []
+ }
+]

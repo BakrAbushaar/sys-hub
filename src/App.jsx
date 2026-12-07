@@ -8,10 +8,23 @@ import StorageSection from './sections/StorageSection.jsx'
 import NetworkSection from './sections/NetworkSection.jsx'
 import GpuSection from './sections/GpuSection.jsx'
 import SoftwareSection from './sections/SoftwareSection.jsx'
+import AppsSection from './sections/AppsSection.jsx'
+import FreshSetup from './sections/FreshSetup.jsx'
+import Overclocking from './sections/Overclocking.jsx'
+import { useApps } from './useApps.js'
 import { mockStatic, mockTick, MOCK_CONFIG } from './data/mock.js'
-import { fmtUptime } from './format.js'
 
 const HISTORY_LEN = 90
+
+// Live monitor pages: header text above their card grids.
+const MONITOR = {
+  cpu: ['CPU', 'Load, clock speed, temperature and every core, live.'],
+  memory: ['Memory', 'How much RAM is in use, cached and free.'],
+  storage: ['Storage', 'Drives, how full they are, and read/write activity.'],
+  network: ['Network', 'Download and upload speed, adapters and addresses.'],
+  gpu: ['Graphics & displays', 'Graphics card and connected monitors.'],
+  software: ['System & processes', 'Windows details and the programs using the most CPU.']
+}
 export const isElectron = typeof window !== 'undefined' && !!window.sysHub
 
 function App() {
@@ -23,6 +36,7 @@ function App() {
   const [chatOpen, setChatOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
+  const apps = useApps()
 
   const showToast = useCallback((msg, isError = false) => {
     setToast({ msg, isError })
@@ -110,16 +124,30 @@ function App() {
     )
   }
 
-  const sectionProps = { staticInfo, live, config, setConfig, history, showToast }
+  const sectionProps = { staticInfo, live, config, setConfig, history, showToast, apps, setSection }
 
-  const sections = {
-    overview: <Overview {...sectionProps} />,
-    cpu: <CpuSection {...sectionProps} />,
-    memory: <MemorySection {...sectionProps} />,
-    storage: <StorageSection {...sectionProps} />,
-    network: <NetworkSection {...sectionProps} />,
-    gpu: <GpuSection {...sectionProps} />,
-    software: <SoftwareSection {...sectionProps} />
+  const monitor = {
+    cpu: CpuSection,
+    memory: MemorySection,
+    storage: StorageSection,
+    network: NetworkSection,
+    gpu: GpuSection,
+    software: SoftwareSection
+  }
+  let page
+  if (section === 'overview') page = <Overview {...sectionProps} />
+  else if (section === 'setup') page = <FreshSetup {...sectionProps} />
+  else if (section === 'apps') page = <AppsSection {...sectionProps} />
+  else if (section === 'overclock') page = <Overclocking {...sectionProps} />
+  else {
+    const Section = monitor[section]
+    const [title, desc] = MONITOR[section]
+    page = (
+      <div className="page">
+        <header className="page-head"><div><h1>{title}</h1><p>{desc}</p></div></header>
+        <div className="grid"><Section {...sectionProps} /></div>
+      </div>
+    )
   }
 
   return (
@@ -129,27 +157,12 @@ function App() {
         setSection={setSection}
         chatOpen={chatOpen}
         onToggleChat={() => setChatOpen((v) => !v)}
+        hostname={staticInfo.os.hostname}
+        live={!!live}
       />
       <main className="main">
-        <header className="topbar">
-          <div className="topbar-title">
-            <span className={`live-dot ${live ? 'on' : ''}`} />
-            <h1>{staticInfo.os.hostname || 'This machine'}</h1>
-            <span className="chip">{staticInfo.os.distro || staticInfo.os.platform}</span>
-            {staticInfo.uptimeSec > 0 && (
-              <span className="muted small">up {fmtUptime(staticInfo.uptimeSec)}</span>
-            )}
-          </div>
-          <button
-            className={`btn ${chatOpen ? 'btn-accent' : ''}`}
-            onClick={() => setChatOpen((v) => !v)}
-            title="Toggle the AI assistant"
-          >
-            ✦ Assistant
-          </button>
-        </header>
         <div className="content" key={section}>
-          {sections[section]}
+          {page}
         </div>
       </main>
 

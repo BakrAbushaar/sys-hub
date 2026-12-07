@@ -17,7 +17,7 @@ function pick(result, fallback = null) {
 
 // Slow-changing facts: OS, hardware inventory. Refreshed on demand / cached in main.
 async function getStaticInfo() {
-  const [os, cpu, mem, uptime, fsSize, diskLayout, graphics, interfaces, gateway, battery, users] =
+  const [os, cpu, mem, uptime, fsSize, diskLayout, graphics, interfaces, gateway, battery, users, memLayout, baseboard, bios] =
     await Promise.all([
       settled(si.osInfo()),
       settled(si.cpu()),
@@ -29,7 +29,10 @@ async function getStaticInfo() {
       settled(si.networkInterfaces()),
       settled(si.networkGatewayDefault()),
       settled(si.battery()),
-      settled(si.users())
+      settled(si.users()),
+      settled(si.memLayout()),
+      settled(si.baseboard()),
+      settled(si.bios())
     ])
 
   const osInfo = pick(os, {})
@@ -61,6 +64,15 @@ async function getStaticInfo() {
       sockets: cpuInfo.sockets || 1
     },
     memTotalGb: memInfo.total ? memInfo.total / 1073741824 : 0,
+    memModules: (pick(memLayout, []) || []).filter((m) => m.size).map((m) => ({
+      sizeGb: m.size / 1073741824,
+      type: m.type || '',
+      clockMhz: m.clockSpeed || 0,
+      manufacturer: m.manufacturer || '',
+      partNum: (m.partNum || '').trim()
+    })),
+    board: { manufacturer: pick(baseboard, {})?.manufacturer || '', model: pick(baseboard, {})?.model || '' },
+    bios: { vendor: pick(bios, {})?.vendor || '', version: pick(bios, {})?.version || '', date: pick(bios, {})?.releaseDate || '' },
     disks: {
       physical: (pick(diskLayout, []) || []).map((d) => ({
         name: d.name || '',
@@ -123,7 +135,7 @@ async function getLiveMetrics() {
   const speedInfo = pick(speed, {})
   const tempInfo = pick(temp, {})
   const memInfo = pick(mem, {})
-  const ioInfo = pick(disksIO, {})
+  const ioInfo = pick(disksIO, {}) || {} // disksIO() resolves null on Windows
 
   return {
     ts: Date.now(),

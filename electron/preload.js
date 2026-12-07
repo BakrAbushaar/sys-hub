@@ -20,6 +20,17 @@ contextBridge.exposeInMainWorld('sysHub', {
   getConfig: () => ipcRenderer.invoke('config:get'),
   setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
 
+  // app installer
+  getInstalledApps: () => ipcRenderer.invoke('apps:installed'),
+  installApps: (ids) => ipcRenderer.invoke('apps:install', ids),
+  onInstallProgress: (cb) => subscribe('apps:progress', cb),
+
+  // power profiles + BIOS
+  getPowerStatus: () => ipcRenderer.invoke('power:status'),
+  applyPowerProfile: (id) => ipcRenderer.invoke('power:apply', id),
+  revertPowerProfile: () => ipcRenderer.invoke('power:revert'),
+  rebootToBios: () => ipcRenderer.invoke('system:rebootToBios'),
+
   // AI assistant (talks to a local OpenAI-compatible endpoint from the main process)
   testEndpoint: (endpoint) => ipcRenderer.invoke('chat:test', { endpoint }),
   startChat: (id, messages) => ipcRenderer.invoke('chat:start', { id, messages }),

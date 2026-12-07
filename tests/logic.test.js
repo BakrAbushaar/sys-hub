@@ -101,7 +101,67 @@ test('summarize trims large snapshots', () => {
   assert.strictEqual(summary.os.platform, 'linux')
 })
 
+console.log('apps:')
+const apps = require('../electron/apps')
+test('catalog ids are unique and every app has a download page', () => {
+  const ids = apps.CATALOG.map((a) => a.id)
+  assert.strictEqual(new Set(ids).size, ids.length)
+  for (const a of apps.CATALOG) assert.ok(/^https:\/\//.test(a.url), `${a.id} url`)
+})
+test('install rejects ids outside the catalog (no command injection)', () => {
+  assert.throws(() => apps.validateIds(['Valve.Steam', 'x & calc.exe']), /Not in the catalog/)
+  assert.throws(() => apps.validateIds([]), /at least one/)
+  assert.deepStrictEqual(apps.validateIds(['Valve.Steam', 'Valve.Steam']), ['Valve.Steam'])
+})
+test('winget export parsing keeps only catalog apps', () => {
+  const json = '﻿' + JSON.stringify({ Sources: [{ Packages: [{ PackageIdentifier: 'Valve.Steam' }, { PackageIdentifier: 'Some.Other' }] }] })
+  assert.deepStrictEqual(apps.parseExport(json), ['Valve.Steam'])
+})
+test('winget results: success, already installed, failure message', () => {
+  assert.strictEqual(apps.resultFor('a', 0, '').ok, true)
+  assert.strictEqual(apps.resultFor('a', 1, 'Found an existing package already installed.').message, 'Already installed')
+  const r = apps.resultFor('a', 1, 'Downloading\n  ████▒▒\nInstaller failed with exit code: 1603\n')
+  assert.strictEqual(r.ok, false)
+  assert.match(r.message, /1603/)
+})
+
+console.log('power:')
+const power = require('../electron/power')
+test('active scheme parsing', () => {
+  assert.deepStrictEqual(
+    power.parseActive('Power Scheme GUID: 8C5E7FDA-e8bf-4a96-9a85-a6e23a8c635c  (High performance)'),
+    { guid: '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c', name: 'High performance' }
+  )
+  assert.strictEqual(power.parseActive('garbage'), null)
+})
+test('gaming = high performance plan, work = balanced plan with battery steps', () => {
+  assert.deepStrictEqual(power.PROFILES.gaming.steps[0].args, ['/setactive', power.SCHEMES.high])
+  assert.deepStrictEqual(power.PROFILES.work.steps[0].args, ['/setactive', power.SCHEMES.balanced])
+  assert.ok(power.PROFILES.work.steps.some((s) => s.battery))
+  assert.ok(!power.PROFILES.gaming.steps.some((s) => s.battery))
+})
+
 async function main() {
+  await testAsync('overclocking readiness reads CPU, board and RAM', async () => {
+    const { ocReadiness } = await import('../src/oc.mjs')
+    const intelK = ocReadiness({ cpu: { brand: 'Intel Core i7-13700K', manufacturer: 'GenuineIntel' }, board: { model: 'ROG STRIX Z790-E' }, memModules: [{ type: 'DDR5', clockMhz: 4800 }], gpus: [], battery: null })
+    assert.strictEqual(intelK.cpu.unlocked, true)
+    assert.strictEqual(intelK.board.chipset, 'Z790')
+    assert.strictEqual(intelK.board.cpuOc, true)
+    assert.strictEqual(intelK.ram.atDefault, true)
+    const intelNonK = ocReadiness({ cpu: { brand: 'Intel Core i5-12400', manufacturer: 'GenuineIntel' }, board: { model: 'PRIME B660M-A' }, memModules: [], gpus: [] })
+    assert.strictEqual(intelNonK.cpu.unlocked, false)
+    assert.strictEqual(intelNonK.board.cpuOc, false)
+    const ryzen = ocReadiness({ cpu: { brand: 'Ryzen 7 5800X 8-Core Processor', manufacturer: 'AMD' }, board: { model: 'ROG STRIX B550-F GAMING WIFI II' }, memModules: [{ type: 'DDR4', clockMhz: 3600 }], gpus: [{ model: 'NVIDIA GeForce RTX 4070', vendor: 'NVIDIA' }] })
+    assert.strictEqual(ryzen.cpu.unlocked, true)
+    assert.strictEqual(ryzen.board.cpuOc, true)
+    assert.strictEqual(ryzen.ram.atDefault, false)
+    assert.strictEqual(ryzen.gpu.model, 'NVIDIA GeForce RTX 4070')
+    const x3d = ocReadiness({ cpu: { brand: 'AMD Ryzen 7 5800X3D', manufacturer: 'AMD' }, board: {}, memModules: [], gpus: [] })
+    assert.strictEqual(x3d.cpu.unlocked, false)
+  })
+
+
   await testAsync('sysinfo live metrics return sane shapes (real hardware)', async () => {
     const sysinfo = require('../electron/sysinfo')
     const live = await sysinfo.getLiveMetrics()

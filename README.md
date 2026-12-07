@@ -2,7 +2,7 @@
 
 **Your machine, explained.** A one-stop hub for everything about your PC — live hardware stats, beautiful visualizations, plain-language explanations of every component, and a built-in AI assistant that can help you change settings.
 
-Think [Speccy](https://www.piriform.com/speccy) or Task Manager, but modern: dark glassy UI, live charts for CPU / RAM / disk / network / GPU, and an **ⓘ button on every card** that explains what the thing actually is — with editable settings right inside the popover.
+Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): specs in plain words, one-click app installs, a fresh-setup wizard for gaming or work, and an **ⓘ button on every card** that explains what the thing actually is.
 
 ## Install (one line)
 
@@ -20,17 +20,17 @@ irm https://raw.githubusercontent.com/BakrAbushaar/sys-hub/main/install.ps1 | ie
 
 ## What's inside
 
-| Section | Shows |
-|---|---|
-| **Overview** | Machine summary, CPU/RAM gauges with history, storage bars, network throughput |
-| **CPU** | Load gauge + sparkline, clock speed, temperature (°C/°F), per-core heatmap |
-| **Memory** | Usage gauge, used/cache/free breakdown, swap pressure |
-| **Storage** | Physical disks (NVMe/SATA/HDD), per-volume usage bars, live read/write activity |
-| **Network** | Download/upload history, interfaces with IP/MAC, default gateway |
-| **GPU & Displays** | GPU model/VRAM/driver, monitor resolution & refresh rate |
-| **OS & Processes** | OS details, uptime, top processes by CPU with one-click refresh |
+The sidebar is grouped by what you're trying to do:
 
-Every card has an **ⓘ dropdown**: what the component is, why it matters, and — where relevant — settings you can edit on the spot (alert thresholds, temperature unit, refresh rate). Changes are validated and saved to `config.json`.
+| Group | Page | What it does |
+|---|---|---|
+| **Your PC** | **Overview** | Every spec in one place. *Simple* shows plain words (processor, memory, graphics, storage, board, system) plus live usage; *Advanced* shows the full spec sheet: RAM sticks, BIOS, drives, volumes, displays, adapters. |
+| | **Fresh Setup** | A 4-step wizard for a new PC: pick **Gaming** or **Work**, install the recommended apps, apply a matching power profile (Gaming: High performance plan, no sleep on AC; Work: Balanced plan, CPU capped at 80% on battery, Battery saver at 30%, shorter battery timeouts), then a finishing checklist. Your previous power plan is saved and one click reverts it. |
+| **Tools** | **Apps** | Ninite-style installer: tick apps from 41 curated picks (browsers, messaging, gaming, media, productivity, developer, utilities, monitoring & tuning) and install them all silently through `winget`. Already-installed apps are detected. |
+| | **Overclocking** | Checks if your CPU, motherboard chipset, RAM (XMP/EXPO) and GPU can be overclocked, shows live temps/clocks against safe limits, a vendor-specific step-by-step guide (Intel multiplier or AMD PBO + Curve Optimizer, GPU via Afterburner, stress testing, recovery), one-click toolkit install, and a *Restart into BIOS* button. SysHub never changes BIOS settings itself. |
+| **Live monitor** | CPU · Memory · Storage · Network · Graphics · System | Live charts, per-core load, thresholds and an **ⓘ** explanation on every card. |
+
+App installs, power profiles and *Restart into BIOS* are Windows-only; on macOS/Linux the Apps page links to each official download page.
 
 ## AI Assistant
 
@@ -59,7 +59,7 @@ npm run dev        # Vite + Electron with hot reload
 # or: npm start    # build renderer, then launch the app
 ```
 
-Tests (config validation, SSE parser, live system probes): `npm run test:logic`
+Tests (config validation, SSE parser, app catalog + install guard, power profiles, overclocking readiness, live system probes): `npm run test:logic`
 
 ## Tech
 

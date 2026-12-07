@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SysHub</title>
     <style>
-      /* paint the dark background before React boots to avoid a white flash */
-      html, body { margin: 0; height: 100%; background: #0b0d12; }
+      /* paint the theme background before React boots to avoid a flash */
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+      @media (prefers-color-scheme: dark) { html, body { background: #0d1117; } }
     </style>
   </head>
   <body>

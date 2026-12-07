@@ -34,6 +34,12 @@ export function mockStatic() {
       sockets: 1
     },
     memTotalGb: 32,
+    memModules: [
+      { sizeGb: 16, type: 'DDR5', clockMhz: 4800, manufacturer: 'Kingston', partNum: 'KF560C36-16' },
+      { sizeGb: 16, type: 'DDR5', clockMhz: 4800, manufacturer: 'Kingston', partNum: 'KF560C36-16' }
+    ],
+    board: { manufacturer: 'ASUS', model: 'ROG STRIX Z790-E GAMING WIFI' },
+    bios: { vendor: 'American Megatrends', version: '2402', date: '2024-08-12' },
     disks: {
       physical: [
         { name: 'Samsung SSD 970 EVO Plus 1TB', device: '/dev/nvme0', sizeGb: 1000.2, type: 'SSD', protocol: 'NVMe' },

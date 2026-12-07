@@ -1,12 +1,15 @@
 // SysHub — Electron main process.
 // Owns the window, collects system info on a timer, persists user config,
 // and proxies AI chat requests to a local OpenAI-compatible endpoint.
-const { app, BrowserWindow, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require('electron')
 const path = require('path')
 
 const sysinfo = require('./sysinfo')
 const configStore = require('./config')
 const chat = require('./chat')
+const apps = require('./apps')
+const power = require('./power')
+const { execFile } = require('child_process')
 
 let win = null
 let metricsTimer = null
@@ -21,7 +24,7 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 620,
-    backgroundColor: '#0b0d12',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1117' : '#ffffff',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 18, y: 20 },
     show: false,
@@ -91,6 +94,35 @@ function registerIpc() {
       console.error('[syshub] processes error:', err.message)
       return []
     }
+  })
+
+  // ---- app installer (Ninite-style) ----
+  ipcMain.handle('apps:installed', () => apps.installedIds())
+  ipcMain.handle('apps:install', (_event, ids) =>
+    apps.install(ids, (p) => {
+      if (win && !win.isDestroyed()) win.webContents.send('apps:progress', p)
+    })
+  )
+
+  // ---- power profiles (Fresh Setup) ----
+  ipcMain.handle('power:status', () => power.status(app.getPath('userData')))
+  ipcMain.handle('power:apply', async (_event, profileId) => {
+    const info = await getStaticInfoCached().catch(() => lastStatic)
+    return power.apply(app.getPath('userData'), profileId, { hasBattery: !!info?.battery?.hasBattery })
+  })
+  ipcMain.handle('power:revert', () => power.revert(app.getPath('userData')))
+
+  // Restart straight into BIOS/UEFI setup (Windows, asks for admin via UAC).
+  ipcMain.handle('system:rebootToBios', () => {
+    if (process.platform !== 'win32') throw new Error('Restart to BIOS is Windows-only for now.')
+    return new Promise((resolve, reject) => {
+      execFile(
+        'powershell',
+        ['-NoProfile', '-Command', "Start-Process shutdown -Verb RunAs -ArgumentList '/r','/fw','/t','10'"],
+        { windowsHide: true },
+        (err) => (err ? reject(new Error('Cancelled or not allowed (needs admin and a UEFI PC).')) : resolve({ ok: true }))
+      )
+    })
   })
 
   ipcMain.handle('chat:test', async (_event, { endpoint }) => chat.testEndpoint(endpoint))

@@ -17,14 +17,13 @@ export function Sparkline({ data = [], color = 'var(--accent)', height = 48, max
     return `${x.toFixed(2)},${y.toFixed(2)}`
   })
   const areaPath = `M0,${height} L${pts.join(' L')} L100,${height} Z`
-  const lastY = height - 3 - (data[n - 1] / top) * (height - 8)
 
   return (
     <svg className="spark" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ height }}>
       <defs>
         <linearGradient id={`g${gid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.35" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.12" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={areaPath} fill={`url(#g${gid})`} stroke="none" />
@@ -32,18 +31,17 @@ export function Sparkline({ data = [], color = 'var(--accent)', height = 48, max
         points={pts.join(' ')}
         fill="none"
         stroke={color}
-        strokeWidth="1.6"
+        strokeWidth="1.5"
         strokeLinejoin="round"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
-      <circle cx="99" cy={lastY} r="2.2" fill={color} />
-    </svg>
+          </svg>
   )
 }
 
 // ---- Circular gauge -------------------------------------------------------
-export function GaugeRing({ pct = 0, size = 132, stroke = 11, color = 'var(--accent)', label, sub }) {
+export function GaugeRing({ pct = 0, size = 132, stroke = 8, color = 'var(--accent)', label, sub }) {
   const gid = useId().replace(/[:]/g, '')
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -54,7 +52,7 @@ export function GaugeRing({ pct = 0, size = 132, stroke = 11, color = 'var(--acc
         <defs>
           <linearGradient id={`rg${gid}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor={color} />
-            <stop offset="100%" stopColor={color} stopOpacity="0.55" />
+            <stop offset="100%" stopColor={color} />
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
@@ -106,7 +104,7 @@ export function CoreGrid({ cores = [], threshold = 85 }) {
             key={c.core}
             className={`core-cell ${hot ? 'core-hot' : ''}`}
             title={`Core ${c.core}: ${Math.round(c.loadPct)}%`}
-            style={{ background: `color-mix(in srgb, var(--accent) ${Math.round(intensity * 100)}%, transparent)` }}
+            style={{ background: `color-mix(in srgb, var(--accent) ${Math.round(intensity * 70)}%, var(--surface))` }}
           >
             <span>{c.core}</span>
           </div>
