@@ -135,10 +135,20 @@ test('active scheme parsing', () => {
   assert.strictEqual(power.parseActive('garbage'), null)
 })
 test('gaming = high performance plan, work = balanced plan with battery steps', () => {
-  assert.deepStrictEqual(power.PROFILES.gaming.steps[0].args, ['/setactive', power.SCHEMES.high])
-  assert.deepStrictEqual(power.PROFILES.work.steps[0].args, ['/setactive', power.SCHEMES.balanced])
+  assert.strictEqual(power.PROFILES.gaming.scheme, power.SCHEMES.high)
+  assert.strictEqual(power.PROFILES.work.scheme, power.SCHEMES.balanced)
   assert.ok(power.PROFILES.work.steps.some((s) => s.battery))
   assert.ok(!power.PROFILES.gaming.steps.some((s) => s.battery))
+  for (const p of Object.values(power.PROFILES)) {
+    for (const s of p.steps) assert.ok(s.activate || (s.sub && s.setting && /^(ac|dc)$/.test(s.power) && Number.isInteger(s.value)), s.label)
+  }
+})
+test('setting index parsing and set arguments', () => {
+  const out = 'Current AC Power Setting Index: 0x00003840\n    Current DC Power Setting Index: 0x00000000'
+  assert.strictEqual(power.parseIndex(out, 'AC'), 14400)
+  assert.strictEqual(power.parseIndex(out, 'dc'), 0)
+  assert.strictEqual(power.parseIndex('nothing', 'ac'), null)
+  assert.deepStrictEqual(power.setArgs('S', { sub: 'SUB_SLEEP', setting: 'STANDBYIDLE', power: 'ac' }, 0), ['/setacvalueindex', 'S', 'SUB_SLEEP', 'STANDBYIDLE', '0'])
 })
 
 async function main() {
@@ -159,6 +169,74 @@ async function main() {
     assert.strictEqual(ryzen.gpu.model, 'NVIDIA GeForce RTX 4070')
     const x3d = ocReadiness({ cpu: { brand: 'AMD Ryzen 7 5800X3D', manufacturer: 'AMD' }, board: {}, memModules: [], gpus: [] })
     assert.strictEqual(x3d.cpu.unlocked, false)
+    const b840 = ocReadiness({ cpu: { brand: 'AMD Ryzen 5 9600X', manufacturer: 'AMD' }, board: { model: 'MAG B840M MORTAR' }, memModules: [{ type: 'DDR5', clockMhz: 5600 }], gpus: [] })
+    assert.strictEqual(b840.board.cpuOc, false)
+    assert.match(b840.board.note, /RAM EXPO/)
+    assert.strictEqual(b840.ram.atDefault, true) // DDR5-5600 is a standard speed: profile may be off
+    assert.strictEqual(ocReadiness({ cpu: { brand: 'Intel Core Ultra 9 285K', manufacturer: 'GenuineIntel' }, board: { model: 'Z890' }, memModules: [], gpus: [] }).cpu.unlocked, true)
+  })
+
+  await testAsync('power apply then revert restores every original value (fake powercfg)', async () => {
+    // Fake powercfg: an in-memory store of setting values + active scheme.
+    const store = { active: '', vals: {
+      'SUB_SLEEP|STANDBYIDLE|ac': 14400, 'SUB_DISK|DISKIDLE|ac': 1200, // High performance (one shared store is enough here)
+      'SUB_PROCESSOR|PROCTHROTTLEMAX|dc': 100, 'SUB_ENERGYSAVER|ESBATTTHRESHOLD|dc': 20, 'SUB_VIDEO|VIDEOIDLE|dc': 600, 'SUB_SLEEP|STANDBYIDLE|dc': 1800
+    } }
+    const calls = []
+    const cp = require('node:child_process')
+    const realExecFile = cp.execFile
+    const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
+    cp.execFile = (cmd, args, _opts, cb) => {
+      calls.push(args.join(' '))
+      const [verb, scheme, sub, setting, value] = args
+      if (verb === '/getactivescheme') return cb(null, `Power Scheme GUID: ${store.active}  (Plan)`, '')
+      if (verb === '/setactive') { store.active = scheme; return cb(null, '', '') }
+      if (verb === '/query') {
+        const ac = store.vals[`${sub}|${setting}|ac`]
+        const dc = store.vals[`${sub}|${setting}|dc`]
+        if (ac === undefined && dc === undefined) return cb(null, '', '')
+        return cb(null, `Current AC Power Setting Index: 0x${(ac || 0).toString(16)}
+Current DC Power Setting Index: 0x${(dc || 0).toString(16)}`, '')
+      }
+      const m = /^\/set(ac|dc)valueindex$/.exec(verb)
+      if (m) { store.vals[`${sub}|${setting}|${m[1]}`] = Number(value); return cb(null, '', '') }
+      cb(new Error('unexpected ' + verb))
+    }
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    delete require.cache[require.resolve('../electron/power')]
+    const p = require('../electron/power')
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'syshub-power-'))
+    try {
+      store.active = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' // the user's original plan
+      const r = await p.apply(dir, 'gaming', { hasBattery: false })
+      assert.ok(r.results.every((x) => x.ok), JSON.stringify(r.results))
+      assert.strictEqual(store.vals['SUB_SLEEP|STANDBYIDLE|ac'], 0)
+      assert.strictEqual(store.active, p.SCHEMES.high)
+      await p.apply(dir, 'gaming', { hasBattery: false }) // applying twice must keep the ORIGINAL values
+      const w = await p.apply(dir, 'work', { hasBattery: true }) // then work: battery (dc) settings
+      assert.ok(w.results.every((x) => x.ok), JSON.stringify(w.results))
+      assert.strictEqual(store.vals['SUB_PROCESSOR|PROCTHROTTLEMAX|dc'], 80)
+      assert.strictEqual(store.vals['SUB_SLEEP|STANDBYIDLE|dc'], 900)
+      await p.revert(dir)
+      assert.strictEqual(store.vals['SUB_SLEEP|STANDBYIDLE|ac'], 14400)
+      assert.strictEqual(store.vals['SUB_DISK|DISKIDLE|ac'], 1200)
+      assert.strictEqual(store.vals['SUB_PROCESSOR|PROCTHROTTLEMAX|dc'], 100)
+      assert.strictEqual(store.vals['SUB_ENERGYSAVER|ESBATTTHRESHOLD|dc'], 20)
+      assert.strictEqual(store.vals['SUB_VIDEO|VIDEOIDLE|dc'], 600)
+      assert.strictEqual(store.vals['SUB_SLEEP|STANDBYIDLE|dc'], 1800)
+      assert.strictEqual(store.active, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+      assert.ok(!fs.existsSync(path.join(dir, 'power-backup.json')))
+
+      // A v0.1.1-format backup (no values) must not break apply.
+      fs.writeFileSync(path.join(dir, 'power-backup.json'), JSON.stringify({ guid: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', name: 'Old' }))
+      const old = await p.apply(dir, 'gaming', { hasBattery: false })
+      assert.ok(old.results.every((x) => x.ok), JSON.stringify(old.results))
+      await p.revert(dir)
+    } finally {
+      cp.execFile = realExecFile
+      Object.defineProperty(process, 'platform', realPlatform)
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
   })
 
 

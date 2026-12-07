@@ -75,7 +75,7 @@ export default function Overclocking({ staticInfo, live, apps, config }) {
         <div className="ready">
           <span className="ready-what">Memory</span>
           <span className="ready-detail">{r.ram.type ? `${r.ram.type} · ${r.ram.clockMhz} MHz` : 'Unknown'}<span>{r.ram.note}</span></span>
-          {r.ram.clockMhz ? <span className={`chip ${r.ram.atDefault ? 'chip-warn' : 'chip-ok'}`}>{r.ram.atDefault ? 'Default speed' : 'Profile on'}</span> : <Mark value={null} />}
+          {r.ram.clockMhz ? <span className={`chip ${r.ram.atDefault ? 'chip-warn' : 'chip-ok'}`}>{r.ram.atDefault ? 'Check profile' : 'Profile on'}</span> : <Mark value={null} />}
         </div>
         <div className="ready">
           <span className="ready-what">Graphics</span>

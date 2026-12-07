@@ -9,8 +9,9 @@ export function mainGpu(gpus = []) {
   return real.find((g) => /nvidia|amd|advanced micro|radeon/i.test(`${g.vendor} ${g.model}`)) || real[0] || null
 }
 
-// Default (JEDEC) speeds: RAM sitting here usually means XMP/EXPO is off.
-const JEDEC_MAX = { DDR3: 1600, DDR4: 2666, DDR5: 4800 }
+// Highest standard (JEDEC) speeds PCs run without XMP/EXPO: DDR4 up to 3200,
+// DDR5 up to 6400 (Arrow Lake). At or below this, the profile may be off.
+const JEDEC_MAX = { DDR3: 1600, DDR4: 3200, DDR5: 6400 }
 
 export function ocReadiness(info) {
   const brand = info.cpu?.brand || ''
@@ -34,9 +35,7 @@ export function ocReadiness(info) {
       ? 'Ryzen chips are unlocked. Easiest gain: Precision Boost Overdrive (PBO) + Curve Optimizer.'
       : series >= 9
         ? 'Ryzen 9000 X3D: fully unlocked, including PBO and Curve Optimizer.'
-        : series >= 7
-        ? 'X3D chip: no multiplier overclock; Curve Optimizer undervolting still helps.'
-        : 'X3D chip: overclocking is locked. Focus on RAM and GPU.'
+        : 'X3D chip: no multiplier overclock. Curve Optimizer undervolting (negative offsets) still helps if your BIOS offers it.'
   }
   if (laptop) cpuNote = 'Laptop: CPU overclocking is almost always locked. Undervolting and GPU tuning are the realistic options.'
 
@@ -50,8 +49,9 @@ export function ocReadiness(info) {
       cpuOc = letter === 'Z' || letter === 'W'
       boardNote = cpuOc ? `${chipset} supports CPU overclocking.` : `${chipset} can’t overclock Intel CPUs (needs a Z board). RAM XMP works on most B boards.`
     } else if (isAmd) {
-      cpuOc = letter === 'B' || letter === 'X'
-      boardNote = cpuOc ? `${chipset} supports Ryzen overclocking and PBO.` : `${chipset} (A-series) doesn’t support overclocking.`
+      // B840 is the exception among B boards: no CPU overclocking (like A520/A620).
+      cpuOc = letter === 'X' || (letter === 'B' && !chipset.startsWith('B840'))
+      boardNote = cpuOc ? `${chipset} supports Ryzen overclocking and PBO.` : `${chipset} can’t overclock the CPU, but RAM EXPO/XMP still works.`
     }
   }
 
@@ -63,7 +63,7 @@ export function ocReadiness(info) {
   const ramNote = !clockMhz
     ? 'RAM speed not reported.'
     : atDefault
-      ? `${type} at ${clockMhz} MHz is the default speed. If your kit is rated faster, turn on ${isAmd ? 'EXPO/DOCP' : 'XMP'} in the BIOS: free performance.`
+      ? `${type} at ${clockMhz} MHz is a standard speed, so the ${isAmd ? 'EXPO/DOCP' : 'XMP'} profile may be off. If your kit is rated faster (check the sticker or box), turn it on in the BIOS: free performance.`
       : `${type} at ${clockMhz} MHz: its ${isAmd ? 'EXPO/DOCP' : 'XMP'} profile looks enabled.`
 
   // ---- GPU

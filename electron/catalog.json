@@ -360,7 +360,7 @@
   "name": "CrystalDiskInfo",
   "cat": "Monitoring & tuning",
   "desc": "Drive health",
-  "url": "https://crystalmark.info/",
+  "url": "https://crystalmark.info/en/software/crystaldiskinfo/",
   "for": []
  },
  {
@@ -368,7 +368,7 @@
   "name": "CrystalDiskMark",
   "cat": "Monitoring & tuning",
   "desc": "Drive speed test",
-  "url": "https://crystalmark.info/",
+  "url": "https://crystalmark.info/en/software/crystaldiskmark/",
   "for": []
  }
 ]

@@ -52,8 +52,10 @@ function parseExport(json) {
   return [...found]
 }
 
+const INSTALL_TIMEOUT_MS = 30 * 60 * 1000 // a hung installer must not block the queue forever
+
 // Install one app; resolves {id, ok, message}. Never rejects.
-function installOne(id) {
+function installOne(id, timeoutMs = INSTALL_TIMEOUT_MS) {
   return new Promise((resolve) => {
     const args = ['install', '--id', id, '-e', '--silent', '--accept-package-agreements', ...WINGET_FLAGS]
     let tail = ''
@@ -66,8 +68,14 @@ function installOne(id) {
     const keep = (d) => { tail = (tail + d.toString()).slice(-2000) }
     p.stdout.on('data', keep)
     p.stderr.on('data', keep)
-    p.on('error', (err) => resolve({ id, ok: false, message: `winget not found: ${err.message}` }))
-    p.on('close', (code) => resolve(resultFor(id, code, tail)))
+    const timer = setTimeout(() => {
+      // Kill the whole tree: winget's installer child would otherwise keep running.
+      if (process.platform === 'win32') execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }, () => {})
+      else p.kill()
+      resolve({ id, ok: false, message: `Timed out after ${Math.round(timeoutMs / 60000)} min` })
+    }, timeoutMs)
+    p.on('error', (err) => { clearTimeout(timer); resolve({ id, ok: false, message: `winget not found: ${err.message}` }) })
+    p.on('close', (code) => { clearTimeout(timer); resolve(resultFor(id, code, tail)) })
   })
 }
 
@@ -81,17 +89,25 @@ function resultFor(id, code, output) {
 }
 
 // Installs one after another (winget can't run installers in parallel).
+let running = false
+
 async function install(ids, onProgress) {
   const list = validateIds(ids)
   if (!available()) throw new Error('One-click installs need Windows (winget). Use the download links instead.')
-  const results = []
-  for (const id of list) {
-    onProgress?.({ id, state: 'installing' })
-    const r = await installOne(id)
-    onProgress?.({ id, state: r.ok ? 'done' : 'failed', message: r.message })
-    results.push(r)
+  if (running) throw new Error('An install is already running. Wait for it to finish.')
+  running = true
+  try {
+    const results = []
+    for (const id of list) {
+      onProgress?.({ id, state: 'installing' })
+      const r = await installOne(id)
+      onProgress?.({ id, state: r.ok ? 'done' : 'failed', message: r.message })
+      results.push(r)
+    }
+    return results
+  } finally {
+    running = false
   }
-  return results
 }
 
 module.exports = { CATALOG, available, validateIds, installedIds, parseExport, resultFor, install }

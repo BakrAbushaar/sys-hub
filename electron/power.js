@@ -1,5 +1,6 @@
 // Power profiles for Fresh Setup (Windows powercfg). No electron imports — unit-testable.
-// Before applying, the current plan's GUID is saved so "Revert" can switch back.
+// Before changing anything, the active plan AND the original value of every setting
+// we touch are saved, so "Revert" puts the PC back exactly as it was.
 const { execFile } = require('child_process')
 const fs = require('fs')
 const path = require('path')
@@ -9,7 +10,8 @@ const SCHEMES = {
   high: '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 }
 
-// Each step: what the user sees + the exact powercfg arguments. Shared with the renderer.
+// Steps are either {activate: true} or one setting {sub, setting, power: 'ac'|'dc', value}.
+// Shared with the renderer, which shows the labels.
 const PROFILES = require('./power-profiles.json')
 
 function available() {
@@ -31,6 +33,15 @@ function parseActive(out) {
   return m ? { guid: m[1].toLowerCase(), name: m[2] } : null
 }
 
+// "Current AC Power Setting Index: 0x00003840" -> 14400 (null when the setting doesn't exist here)
+function parseIndex(out, power) {
+  const m = new RegExp(`Current ${power} Power Setting Index:\\s*0x([0-9a-f]+)`, 'i').exec(out || '')
+  return m ? parseInt(m[1], 16) : null
+}
+
+const setArgs = (scheme, s, value) => [`/set${s.power}valueindex`, scheme, s.sub, s.setting, String(value)]
+const keyOf = (scheme, s) => `${scheme}|${s.sub}|${s.setting}|${s.power}`
+
 const backupFile = (dataDir) => path.join(dataDir, 'power-backup.json')
 
 function readBackup(dataDir) {
@@ -39,6 +50,14 @@ function readBackup(dataDir) {
   } catch (_e) {
     return null
   }
+}
+
+// Write to a temp file then rename, so a crash mid-write can't leave a truncated backup.
+function writeBackup(dataDir, backup) {
+  fs.mkdirSync(dataDir, { recursive: true })
+  const tmp = backupFile(dataDir) + '.tmp'
+  fs.writeFileSync(tmp, JSON.stringify(backup, null, 1))
+  fs.renameSync(tmp, backupFile(dataDir))
 }
 
 async function status(dataDir) {
@@ -51,14 +70,16 @@ async function apply(dataDir, profileId, { hasBattery = true } = {}) {
   const profile = PROFILES[profileId]
   if (!profile) throw new Error(`Unknown power profile: ${profileId}`)
   if (!available()) throw new Error('Power profiles need Windows for now.')
-  // Keep the very first backup so applying twice still reverts to the user's original plan.
-  if (!readBackup(dataDir)) {
+
+  // The first backup keeps the user's original plan; later applies only add settings not saved yet.
+  let backup = readBackup(dataDir)
+  if (!backup) {
     const active = parseActive(await powercfg(['/getactivescheme']))
-    if (active) {
-      fs.mkdirSync(dataDir, { recursive: true })
-      fs.writeFileSync(backupFile(dataDir), JSON.stringify({ ...active, savedAt: Date.now() }))
-    }
+    if (!active) throw new Error('Could not read the current power plan, so nothing was changed.')
+    backup = { ...active, values: {}, savedAt: Date.now() }
   }
+  backup.values ||= {} // backups from v0.1.1 only stored the plan
+
   const results = []
   for (const step of profile.steps) {
     if (step.battery && !hasBattery) {
@@ -66,21 +87,45 @@ async function apply(dataDir, profileId, { hasBattery = true } = {}) {
       continue
     }
     try {
-      await powercfg(step.args)
+      if (step.activate) {
+        await powercfg(['/setactive', profile.scheme])
+      } else {
+        const key = keyOf(profile.scheme, step)
+        if (!(key in backup.values)) {
+          const original = parseIndex(await powercfg(['/query', profile.scheme, step.sub, step.setting]), step.power)
+          if (original === null) throw new Error('This setting isn’t available on this PC.')
+          backup.values[key] = original
+          writeBackup(dataDir, backup) // saved before the change, never after
+        }
+        await powercfg(setArgs(profile.scheme, step, step.value))
+      }
       results.push({ label: step.label, ok: true })
     } catch (err) {
       results.push({ label: step.label, ok: false, message: err.message })
     }
   }
+  writeBackup(dataDir, backup)
+  await powercfg(['/setactive', profile.scheme]).catch(() => {}) // re-apply so changed values take effect
   return { profile: profileId, results, ...(await status(dataDir)) }
 }
 
 async function revert(dataDir) {
   const backup = readBackup(dataDir)
-  if (!backup) throw new Error('Nothing to revert: no saved power plan.')
+  if (!backup) throw new Error('Nothing to revert: no saved power settings.')
+  const failed = []
+  for (const [key, value] of Object.entries(backup.values || {})) {
+    const [scheme, sub, setting, power] = key.split('|')
+    try {
+      await powercfg(setArgs(scheme, { sub, setting, power }, value))
+    } catch (err) {
+      failed.push(`${setting} (${power}): ${err.message}`)
+    }
+  }
   await powercfg(['/setactive', backup.guid])
+  // Keep the backup if anything failed so the user can retry.
+  if (failed.length) throw new Error(`Some settings couldn't be restored: ${failed.join('; ')}`)
   fs.rmSync(backupFile(dataDir), { force: true })
   return status(dataDir)
 }
 
-module.exports = { PROFILES, SCHEMES, available, parseActive, status, apply, revert }
+module.exports = { PROFILES, SCHEMES, available, parseActive, parseIndex, setArgs, status, apply, revert }

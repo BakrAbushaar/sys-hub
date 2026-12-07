@@ -1,89 +1,22 @@
 {
  "gaming": {
   "title": "Gaming: maximum performance",
+  "scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
   "steps": [
-   {
-    "label": "Switch to the High performance power plan (CPU stays at full clocks)",
-    "args": [
-     "/setactive",
-     "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
-    ]
-   },
-   {
-    "label": "Never sleep while plugged in",
-    "args": [
-     "/change",
-     "standby-timeout-ac",
-     "0"
-    ]
-   },
-   {
-    "label": "Never spin down disks while plugged in",
-    "args": [
-     "/change",
-     "disk-timeout-ac",
-     "0"
-    ]
-   }
+   { "label": "Switch to the High performance power plan (CPU stays at full clocks)", "activate": true },
+   { "label": "Never sleep while plugged in", "sub": "SUB_SLEEP", "setting": "STANDBYIDLE", "power": "ac", "value": 0 },
+   { "label": "Never spin down disks while plugged in", "sub": "SUB_DISK", "setting": "DISKIDLE", "power": "ac", "value": 0 }
   ]
  },
  "work": {
   "title": "Work: long battery life",
+  "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
   "steps": [
-   {
-    "label": "Switch to the Balanced power plan (CPU slows down when idle)",
-    "args": [
-     "/setactive",
-     "381b4222-f694-41f0-9685-ff5bb260df2e"
-    ]
-   },
-   {
-    "battery": true,
-    "label": "Cap the CPU at 80% on battery (cooler, much longer battery)",
-    "args": [
-     "/setdcvalueindex",
-     "381b4222-f694-41f0-9685-ff5bb260df2e",
-     "SUB_PROCESSOR",
-     "PROCTHROTTLEMAX",
-     "80"
-    ]
-   },
-   {
-    "battery": true,
-    "label": "Turn on Battery saver at 30%",
-    "args": [
-     "/setdcvalueindex",
-     "381b4222-f694-41f0-9685-ff5bb260df2e",
-     "SUB_ENERGYSAVER",
-     "ESBATTTHRESHOLD",
-     "30"
-    ]
-   },
-   {
-    "battery": true,
-    "label": "Screen off after 5 min on battery",
-    "args": [
-     "/change",
-     "monitor-timeout-dc",
-     "5"
-    ]
-   },
-   {
-    "battery": true,
-    "label": "Sleep after 15 min on battery",
-    "args": [
-     "/change",
-     "standby-timeout-dc",
-     "15"
-    ]
-   },
-   {
-    "label": "Re-apply the plan so the battery settings take effect",
-    "args": [
-     "/setactive",
-     "381b4222-f694-41f0-9685-ff5bb260df2e"
-    ]
-   }
+   { "label": "Switch to the Balanced power plan (CPU slows down when idle)", "activate": true },
+   { "battery": true, "label": "Cap the CPU at 80% on battery (cooler, much longer battery)", "sub": "SUB_PROCESSOR", "setting": "PROCTHROTTLEMAX", "power": "dc", "value": 80 },
+   { "battery": true, "label": "Turn on Battery saver at 30%", "sub": "SUB_ENERGYSAVER", "setting": "ESBATTTHRESHOLD", "power": "dc", "value": 30 },
+   { "battery": true, "label": "Screen off after 5 min on battery", "sub": "SUB_VIDEO", "setting": "VIDEOIDLE", "power": "dc", "value": 300 },
+   { "battery": true, "label": "Sleep after 15 min on battery", "sub": "SUB_SLEEP", "setting": "STANDBYIDLE", "power": "dc", "value": 900 }
   ]
  }
 }
