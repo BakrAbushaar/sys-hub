@@ -1,5 +1,6 @@
 import React from 'react'
 import { canInstall, isInstalled } from '../useApps.js'
+import AppIcon from './AppIcon.jsx'
 
 const LABEL = { queued: 'Waiting', installing: 'Installing…', done: 'Installed', failed: 'Failed' }
 
@@ -22,10 +23,11 @@ export default function AppPicker({ apps, list, picked, setPicked, tagMode = fal
           const st = apps.status[a.id]
           const locked = tagMode ? false : have || !canInstall || apps.busy
           return (
-            <label key={a.id} className={`app-tile ${picked.has(a.id) ? 'is-picked' : ''} ${locked ? 'is-disabled' : ''}`}>
-              {(canInstall || tagMode) && (
-                <input type="checkbox" checked={picked.has(a.id) && (tagMode || !have)} disabled={locked} onChange={() => toggle(a.id)} />
-              )}
+            <label key={a.id} className={`app-tile ${picked.has(a.id) ? 'is-picked' : ''} ${locked ? 'is-disabled' : ''} ${have ? 'is-installed' : ''}`} title={have && !tagMode ? 'Already installed on this PC' : undefined}>
+              {have && !tagMode
+                ? <span className="installed-check" aria-label="Installed">✓</span>
+                : (canInstall || tagMode) && <input type="checkbox" checked={picked.has(a.id)} disabled={locked} onChange={() => toggle(a.id)} />}
+              <AppIcon id={a.id} name={a.name} />
               <div style={{ minWidth: 0 }}>
                 <div className="app-name">
                   {a.name}

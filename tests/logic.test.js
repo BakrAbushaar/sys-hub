@@ -112,6 +112,11 @@ async function main() {
     assert.throws(() => decodeSetup(encodeSetup({ ui: {} })), /no personal setup/)
   })
 
+  await test('every catalog app has a bundled icon', () => {
+    const slug = (id) => id.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()
+    const missing = catalog.filter((a) => !fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'icons', `${slug(a.id)}.png`)))
+    assert.deepStrictEqual(missing.map((a) => a.id), [])
+  })
 
   console.log(`\n${passed} passed, ${failed} failed`)
   process.exit(failed ? 1 : 0)

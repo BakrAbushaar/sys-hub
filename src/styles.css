@@ -301,7 +301,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .app-tile:hover { border-color: var(--border-strong); }
 .app-tile.is-picked { border-color: var(--accent); }
 .app-tile.is-disabled { cursor: default; }
-.app-tile input { margin-top: 2px; }
+.app-tile input { margin-top: 6px; }
+.app-tile.is-installed { background: color-mix(in srgb, var(--ok) 9%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); }
+.app-tile.is-installed input { accent-color: var(--ok); }
+.installed-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-top: 6px; border-radius: 3px; background: var(--ok); color: #fff; font-size: 11px; font-weight: 700; }
+.app-ico { flex: none; width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
+.app-ico-letter { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; }
 .app-name { font-weight: 600; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .app-desc { color: var(--muted); font-size: 12px; }
 .app-msg { font-size: 12px; margin-top: 4px; }
