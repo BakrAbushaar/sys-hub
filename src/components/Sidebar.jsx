@@ -10,6 +10,7 @@ export const NAV = [
     { id: 'personal', label: 'Personal Setup' }
   ] },
   { group: 'Tools', items: [
+    { id: 'health', label: 'Health check' },
     { id: 'apps', label: 'Apps' },
     { id: 'disks', label: 'Disk setup' },
     { id: 'overclock', label: 'Overclocking' }

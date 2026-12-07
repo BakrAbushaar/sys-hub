@@ -144,7 +144,7 @@ pub async fn run_elevated(body: &str, elevate: bool) -> Result<Value, String> {
     let _ = std::fs::remove_file(&out); // a stale result must never look like success
     let text = [
         "$ErrorActionPreference = 'Stop'".to_string(),
-        format!("try {{ {body}; @{{ ok = $true }} | ConvertTo-Json | Set-Content -Encoding UTF8 -LiteralPath '{}' }}", out.display()),
+        format!("try {{ $data = & {{ {body} }}; @{{ ok = $true; data = $data }} | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 -LiteralPath '{}' }}", out.display()),
         format!("catch {{ @{{ ok = $false; error = $_.Exception.Message }} | ConvertTo-Json | Set-Content -Encoding UTF8 -LiteralPath '{}' }}", out.display()),
     ].join("\r\n");
     std::fs::OpenOptions::new().write(true).create_new(true).open(&script).and_then(|mut f| f.write_all(text.as_bytes())).map_err(|e| e.to_string())?;
@@ -161,7 +161,7 @@ pub async fn run_elevated(body: &str, elevate: bool) -> Result<Value, String> {
         return Err(if e.to_lowercase().contains("cancel") { "Cancelled: admin permission was not given.".into() } else { e });
     }
     let r: Value = result.and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).ok_or("The admin step didn’t report back. Nothing may have changed.")?;
-    if r["ok"] == true { Ok(json!({ "ok": true })) } else { Err(r["error"].as_str().unwrap_or("The change failed.").to_string()) }
+    if r["ok"] == true { Ok(json!({ "ok": true, "data": r["data"] })) } else { Err(r["error"].as_str().unwrap_or("The change failed.").to_string()) }
 }
 
 #[cfg(test)]

@@ -613,3 +613,24 @@ input[type='text'], input[type='search'], textarea, select { border-radius: 12px
 .space-bar-track span { display: block; height: 100%; border-radius: 3px; }
 .space-size { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .card-full { grid-column: 1 / -1; }
+
+/* ---- health check ---- */
+.check-items { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.check-items li { margin: 2px 0; overflow-wrap: anywhere; }
+.card-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.tool-card { display: flex; flex-direction: column; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.tool-card p { margin: 4px 0 8px; flex: 1; }
+.tool-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13px; }
+.tool-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.scan-card { margin-top: 16px; }
+.scan-map { display: grid; grid-template-columns: repeat(50, 1fr); gap: 2px; margin-top: 12px; }
+.scan-map .cell { aspect-ratio: 1; width: auto; height: auto; }
+.cell { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--track); vertical-align: -1px; }
+.cell-0 { background: var(--ok); }
+.cell-1 { background: color-mix(in srgb, var(--ok) 55%, var(--warn)); }
+.cell-2 { background: var(--warn); }
+.cell-3 { background: color-mix(in srgb, var(--warn) 45%, var(--bad)); }
+.cell-x { background: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.scan-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.scan-legend b { color: var(--text); font-variant-numeric: tabular-nums; }

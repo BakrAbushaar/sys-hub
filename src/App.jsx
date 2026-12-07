@@ -15,6 +15,7 @@ import SettingsSection from './sections/SettingsSection.jsx'
 import PersonalSetup from './sections/PersonalSetup.jsx'
 import DisksSection from './sections/DisksSection.jsx'
 import MachinesSection from './sections/MachinesSection.jsx'
+import HealthSection from './sections/HealthSection.jsx'
 import { useApps } from './useApps.js'
 import { CATEGORY } from './components/Icon.jsx'
 import { mockStatic, mockTick, MOCK_CONFIG } from './data/mock.js'
@@ -162,6 +163,7 @@ function App() {
   else if (section === 'personal') page = <PersonalSetup {...sectionProps} />
   else if (section === 'disks') page = <DisksSection {...sectionProps} />
   else if (section === 'machines') page = <MachinesSection {...sectionProps} />
+  else if (section === 'health') page = <HealthSection {...sectionProps} />
   else {
     const Section = monitor[section]
     const [title, desc] = MONITOR[section]

@@ -112,6 +112,31 @@ async function main() {
     assert.throws(() => decodeSetup(encodeSetup({ ui: {} })), /no personal setup/)
   })
 
+  console.log('health check:')
+  await test('checkup grades real-world problems, worst first, and tolerates PowerShell shapes', async () => {
+    const { gradeCheckup, arr } = await load('src/checkup.mjs')
+    assert.deepStrictEqual(arr({}), [])
+    assert.deepStrictEqual(arr({ a: 1 }), [{ a: 1 }])
+    const healthy = gradeCheckup({ disks: { name: 'SSD', health: 'Healthy' }, crashes: {}, whea: {}, diskErrors: [], devices: [{ name: 'Off on purpose', code: 22 }], defender: { realtime: true, signatureAgeDays: 1 }, rebootPending: false, uptimeHours: 5, internet: true, dns: true })
+    assert.ok(healthy.every((r) => r.level === 'ok'), JSON.stringify(healthy.filter((r) => r.level !== 'ok')))
+    const sick = gradeCheckup({ disks: [{ name: 'HDD', health: 'Warning', status: 'Degraded' }], diskErrors: [{ id: 7, text: 'bad block' }], crashes: [{ id: 1001, text: 'bugcheck' }], whea: [], devices: [{ name: 'BT', code: 43 }], defender: { realtime: false }, rebootPending: true, internet: false, dns: true })
+    const by = Object.fromEntries(sick.map((r) => [r.id, r]))
+    assert.strictEqual(by.disks.level, 'bad')
+    assert.strictEqual(by.diskErrors.fix, 'scan')
+    assert.strictEqual(by.crashes.level, 'bad')
+    assert.strictEqual(by.devices.level, 'warn')
+    assert.strictEqual(by.defender.level, 'bad')
+    assert.strictEqual(by.network.level, 'ok') // DNS works, ping just blocked
+    assert.strictEqual(sick[0].level, 'bad')
+    assert.strictEqual(sick.at(-1).level, 'ok')
+  })
+  await test('surface-scan map counts and verdicts', async () => {
+    const { mapStats, scanVerdict } = await load('src/checkup.mjs')
+    assert.deepStrictEqual(mapStats('0012x3..'), { fast: 2, ok: 1, slow: 1, weak: 1, bad: 1, left: 2 })
+    assert.strictEqual(scanVerdict({ map: '000x', errors: 1 }).level, 'bad')
+    assert.strictEqual(scanVerdict({ map: '0' + '3'.repeat(5) }).level, 'warn')
+    assert.strictEqual(scanVerdict({ map: '0001' }).level, 'ok')
+  })
   await test('every catalog app has a bundled icon', () => {
     const slug = (id) => id.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()
     const missing = catalog.filter((a) => !fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'icons', `${slug(a.id)}.png`)))

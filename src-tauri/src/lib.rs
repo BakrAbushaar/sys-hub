@@ -5,6 +5,7 @@ mod chat;
 mod config;
 mod disks;
 mod diskscan;
+mod health;
 mod power;
 mod remote;
 mod system;
@@ -384,6 +385,24 @@ fn disk_scan_cancel(state: State<'_, AppState>) {
     }
 }
 
+// ---- health checks ------------------------------------------------------------------------
+
+#[tauri::command]
+async fn health_checkup() -> Result<Value, String> {
+    health::checkup().await
+}
+
+/// SMART counters need admin: one UAC prompt, results come back through the admin runner.
+#[tauri::command]
+async fn health_smart() -> Result<Value, String> {
+    Ok(disks::run_elevated(health::SMART, true).await?["data"].clone())
+}
+
+#[tauri::command]
+async fn health_tool(id: String) -> Result<Value, String> {
+    health::run_tool(&id).await
+}
+
 // ---- admin jobs: surface scan, USB writer ---------------------------------------------------
 
 async fn start_job(state: &AppState, args: Vec<String>) -> Result<Value, String> {
@@ -473,6 +492,7 @@ pub fn main_entry() {
             ai_status, ai_pull, ai_open_ollama,
             machines_list, machines_ssh_hosts, machines_add, machines_remove, machines_probe,
             disk_scan_points, disk_scan, disk_scan_cancel,
+            health_checkup, health_smart, health_tool,
             job_scan_start, job_status, job_cancel, job_clear
         ])
         .run(tauri::generate_context!())
