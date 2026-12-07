@@ -13,6 +13,7 @@ export default function StorageSection({ staticInfo, live, config, setConfig }) 
 
   return (
     <>
+      {config.ui?.storageView !== 'classic' && <>
       <InfoCard className="card-full" title="What's using space" infoId="disk_usage">
         <SpaceExplorer />
       </InfoCard>
@@ -25,6 +26,7 @@ export default function StorageSection({ staticInfo, live, config, setConfig }) 
           colorOf={(t) => LEVEL_COLOR[levelOf('disk', partitions.find((p) => (p.mount || p.fs) === t.key)?.usePct ?? 0, config)]}
         />
       </InfoCard>
+      </>}
 
       <InfoCard wide title="Physical disks" infoId="disk_physical">
         {disks.length ? (

@@ -7,7 +7,7 @@ export const MOCK_CONFIG = {
   tempUnit: 'c',
   thresholds: { cpu: 85, mem: 90, disk: 90 },
   critical: { cpu: 95, mem: 97, disk: 95 },
-  ui: { theme: 'system', accent: 'blue', density: 'comfortable' },
+  ui: { theme: 'system', accent: 'blue', density: 'comfortable', storageView: 'map' },
   personal: { name: '', apps: [], power: '', applyUi: true },
   chat: { endpoint: '', model: '' }
 }

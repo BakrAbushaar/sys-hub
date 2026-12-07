@@ -56,6 +56,10 @@ export default function SettingsSection({ config, setConfig }) {
           <span>Density</span>
           <Seg label="Density" value={ui.density} onChange={(density) => setUi({ density })} options={[['comfortable', 'Comfortable'], ['compact', 'Compact']]} />
         </div>
+        <div className="set-row">
+          <span>Storage page<small>Classic shows the plain drive list, without the space map and folder scanner.</small></span>
+          <Seg label="Storage page view" value={ui.storageView || 'map'} onChange={(storageView) => setUi({ storageView })} options={[['map', 'Space map'], ['classic', 'Classic list']]} />
+        </div>
       </div>
 
       <h2 className="section-title">Health colours</h2>

@@ -23,7 +23,7 @@ pub fn defaults() -> Value {
         "tempUnit": "c",
         "thresholds": { "cpu": 85, "mem": 90, "disk": 90 },
         "critical": { "cpu": 95, "mem": 97, "disk": 95 },
-        "ui": { "theme": "system", "accent": "blue", "density": "comfortable" },
+        "ui": { "theme": "system", "accent": "blue", "density": "comfortable", "storageView": "map" },
         "personal": { "name": "", "apps": [], "power": "", "applyUi": true },
         "chat": { "endpoint": "", "model": "" }
     })
@@ -110,6 +110,13 @@ pub fn sanitize_patch(patch: &Value) -> Result<Value, String> {
                 return Err("ui.density must be 'comfortable' or 'compact'".into());
             }
             o.insert("density".into(), json!(s));
+        }
+        if let Some(x) = u.get("storageView") {
+            let s = x.as_str().unwrap_or("");
+            if !["map", "classic"].contains(&s) {
+                return Err("ui.storageView must be 'map' or 'classic'".into());
+            }
+            o.insert("storageView".into(), json!(s));
         }
         if !o.is_empty() {
             out.insert("ui".into(), Value::Object(o));
@@ -258,6 +265,7 @@ mod tests {
             (json!({ "bogusKey": 1 }), "Unknown config keys"),
             (json!({ "ui": { "theme": "neon" } }), "ui.theme"),
             (json!({ "ui": { "accent": "green" } }), "ui.accent"),
+            (json!({ "ui": { "storageView": "pie" } }), "ui.storageView"),
             (json!({ "personal": { "apps": ["Valve.Steam", "evil.app"] } }), "unknown apps"),
             (json!({ "personal": { "power": "turbo" } }), "personal.power"),
             (json!({ "personal": { "name": { "a": 1 } } }), "personal.name"),
