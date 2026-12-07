@@ -3,6 +3,7 @@ import React from 'react'
 
 const P = {
   health: 'M3 12h4l2-5 4 10 2-5h6',
+  iso: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 6a6 6 0 0 0-6 6',
   overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   machines: 'M3 5h18v10H3zM8 19h8M12 15v4',
   setup: 'M5 19 19 5M15 5h4v4M7 3v4M5 5h4M17 15v4M15 17h4',

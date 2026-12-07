@@ -12,6 +12,7 @@ export const NAV = [
   { group: 'Tools', items: [
     { id: 'health', label: 'Health check' },
     { id: 'apps', label: 'Apps' },
+    { id: 'iso', label: 'Install an OS' },
     { id: 'disks', label: 'Disk setup' },
     { id: 'overclock', label: 'Overclocking' }
   ] },

@@ -6,6 +6,7 @@ mod config;
 mod disks;
 mod diskscan;
 mod health;
+mod iso;
 mod power;
 mod remote;
 mod system;
@@ -426,6 +427,21 @@ async fn job_scan_start(state: State<'_, AppState>, number: String, size: u64, m
     start_job(&state, ["--job", "scan", "--disk", &n.to_string(), "--size", &size.to_string(), "--mode", mode].map(String::from).to_vec()).await
 }
 
+/// Erases the USB drive. Checked here, and again inside the elevated job right before writing.
+#[tauri::command]
+async fn job_usb_start(state: State<'_, AppState>, number: String, iso: String) -> Result<Value, String> {
+    let n = disks::check_disk_number(&number)?;
+    let list = disks::list().await;
+    let d = list["disks"].as_array().and_then(|a| a.iter().find(|d| d["number"] == n)).cloned().ok_or("That drive is no longer connected.")?;
+    if d["system"] == true || !["USB", "SD", "MMC"].contains(&d["bus"].as_str().unwrap_or("").to_uppercase().as_str()) {
+        return Err("Only a USB or SD drive can be turned into an installer.".into());
+    }
+    if !std::path::Path::new(&iso).is_file() || !iso.to_lowercase().ends_with(".iso") {
+        return Err("Pick an ISO file first.".into());
+    }
+    start_job(&state, vec!["--job".into(), "usb".into(), "--disk".into(), n.to_string(), "--iso".into(), iso]).await
+}
+
 #[tauri::command]
 fn job_status(state: State<'_, AppState>) -> Value {
     state.job.lock().unwrap().as_ref().map(|p| worker::status(p)).unwrap_or(Value::Null)
@@ -445,6 +461,30 @@ fn job_clear(state: State<'_, AppState>) {
     if slot.as_ref().is_some_and(|p| !matches!(worker::status(p)["state"].as_str(), Some("running" | "starting"))) {
         worker::cleanup(&slot.take().unwrap());
     }
+}
+
+// ---- OS images ----------------------------------------------------------------------------
+
+#[tauri::command]
+async fn iso_local() -> Vec<Value> {
+    tauri::async_runtime::spawn_blocking(iso::local).await.unwrap_or_default()
+}
+
+#[tauri::command]
+async fn iso_download(app: AppHandle, id: String) -> Result<Value, String> {
+    iso::download(&id, |p| { let _ = app.emit("iso:progress", p); }).await
+}
+
+#[tauri::command]
+fn iso_cancel() {
+    iso::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+#[tauri::command]
+async fn iso_pick(app: AppHandle) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().set_title("Choose an ISO file").add_filter("Disk image", &["iso"]).pick_file(move |p| { let _ = tx.send(p); });
+    Ok(rx.await.ok().flatten().and_then(|p| p.into_path().ok()).map(|p| p.display().to_string()))
 }
 
 /// Push live metrics to the window at the user's refresh rate.
@@ -493,7 +533,8 @@ pub fn main_entry() {
             machines_list, machines_ssh_hosts, machines_add, machines_remove, machines_probe,
             disk_scan_points, disk_scan, disk_scan_cancel,
             health_checkup, health_smart, health_tool,
-            job_scan_start, job_status, job_cancel, job_clear
+            job_scan_start, job_usb_start, job_status, job_cancel, job_clear,
+            iso_local, iso_download, iso_cancel, iso_pick
         ])
         .run(tauri::generate_context!())
         .expect("error while running SysHub");

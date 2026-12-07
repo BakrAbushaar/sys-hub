@@ -2,7 +2,7 @@
 // Loaded before React. In a plain browser (preview) it does nothing, so the demo data still works.
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { openUrl } from '@tauri-apps/plugin-opener'
+import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener'
 
 const inTauri = typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__
 
@@ -84,9 +84,18 @@ if (inTauri) {
 
     // Admin jobs (one at a time): surface scan, bootable USB
     startSurfaceScan: (number, size, mode) => call('job_scan_start', { number: String(number), size, mode }),
+    startUsbWrite: (number, iso) => call('job_usb_start', { number: String(number), iso }),
     jobStatus: () => call('job_status'),
     cancelJob: () => call('job_cancel'),
     clearJob: () => call('job_clear'),
+
+    // OS images
+    localIsos: () => call('iso_local'),
+    downloadIso: (id) => call('iso_download', { id }),
+    cancelIsoDownload: () => call('iso_cancel'),
+    pickIso: () => call('iso_pick'),
+    onIsoProgress: (cb) => subscribe('iso:progress', cb),
+    revealFile: (path) => revealItemInDir(path),
 
     // Other PCs and VMs
     listMachines: () => call('machines_list'),

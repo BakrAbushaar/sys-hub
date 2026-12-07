@@ -137,6 +137,19 @@ async function main() {
     assert.strictEqual(scanVerdict({ map: '0' + '3'.repeat(5) }).level, 'warn')
     assert.strictEqual(scanVerdict({ map: '0001' }).level, 'ok')
   })
+  await test('OS image catalog: unique ids, https only, every version downloadable or has a page, icon exists', () => {
+    const oses = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'isos.json'), 'utf8'))
+    const ids = oses.flatMap((o) => o.versions.map((v) => v.id))
+    assert.strictEqual(new Set(ids).size, ids.length)
+    for (const o of oses) {
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'icons', `${o.icon}.png`)), o.icon)
+      for (const v of o.versions) {
+        assert.ok(v.url || v.page, v.id)
+        for (const u of [v.url, v.sums, v.page].filter(Boolean)) assert.match(u, /^https:\/\//, v.id)
+        if (v.url) assert.ok(v.sums || /^[0-9a-f]{64}$/.test(v.sha256), `${v.id} has no checksum`)
+      }
+    }
+  })
   await test('every catalog app has a bundled icon', () => {
     const slug = (id) => id.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()
     const missing = catalog.filter((a) => !fs.existsSync(path.join(__dirname, '..', 'src', 'assets', 'icons', `${slug(a.id)}.png`)))

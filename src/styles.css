@@ -634,3 +634,20 @@ input[type='text'], input[type='search'], textarea, select { border-radius: 12px
 .cell-x { background: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .scan-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
 .scan-legend b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ---- install an OS ---- */
+.os-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.os-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.os-card.is-on { border-color: var(--accent); }
+.os-head { display: flex; gap: 12px; align-items: center; }
+.os-head .app-ico { width: 36px; height: 36px; }
+.os-card p { margin: 0; flex: 1; }
+.os-card select { width: 100%; }
+.os-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.iso-row { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; cursor: pointer; }
+.iso-row:last-child { border-bottom: none; }
+.iso-row.is-on { background: var(--accent-soft); }
+.iso-row input { margin: 0; }
+.iso-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usb-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .usb-steps { grid-template-columns: 1fr; } }
