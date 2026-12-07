@@ -4,6 +4,7 @@ mod apps;
 mod chat;
 mod config;
 mod disks;
+mod diskscan;
 mod power;
 mod remote;
 mod system;
@@ -24,6 +25,7 @@ pub struct AppState {
     static_cache: tokio::sync::Mutex<Option<(Instant, Value)>>,
     last_live: Mutex<Value>,
     chats: Mutex<std::collections::HashMap<String, tauri::async_runtime::JoinHandle<()>>>,
+    scan: Mutex<Option<std::sync::Arc<diskscan::Progress>>>,
 }
 
 impl AppState {
@@ -334,6 +336,47 @@ pub fn agent_entry() -> bool {
     true
 }
 
+// ---- what's using space (disk treemap) ----------------------------------------------------
+
+#[tauri::command]
+async fn disk_scan_points() -> Result<Vec<Value>, String> {
+    tauri::async_runtime::spawn_blocking(diskscan::starting_points).await.map_err(|e| e.to_string())
+}
+
+/// Read-only folder-size scan; progress arrives as `scan:progress` events.
+#[tauri::command]
+async fn disk_scan(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<Value, String> {
+    let progress = std::sync::Arc::new(diskscan::Progress::new());
+    {
+        let mut slot = state.scan.lock().unwrap();
+        if slot.is_some() {
+            return Err("A scan is already running.".into());
+        }
+        *slot = Some(progress.clone());
+    }
+    let (p2, app2) = (progress.clone(), app.clone());
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        diskscan::scan(std::path::Path::new(&path), &p2, |p| {
+            use std::sync::atomic::Ordering::Relaxed;
+            let _ = app2.emit("scan:progress", json!({ "files": p.files.load(Relaxed), "bytes": p.bytes.load(Relaxed), "skipped": p.skipped.load(Relaxed) }));
+        })
+        .map(|n| diskscan::to_json(&n))
+    })
+    .await
+    .map_err(|e| e.to_string());
+    *state.scan.lock().unwrap() = None;
+    let mut v = result??;
+    v["skipped"] = json!(progress.skipped.load(std::sync::atomic::Ordering::Relaxed));
+    Ok(v)
+}
+
+#[tauri::command]
+fn disk_scan_cancel(state: State<'_, AppState>) {
+    if let Some(p) = state.scan.lock().unwrap().as_ref() {
+        p.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 /// Push live metrics to the window at the user's refresh rate.
 fn start_live_loop(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
@@ -363,6 +406,7 @@ pub fn main_entry() {
                 static_cache: tokio::sync::Mutex::new(None),
                 last_live: Mutex::new(Value::Null),
                 chats: Mutex::new(Default::default()),
+                scan: Mutex::new(None),
             });
             start_live_loop(app.handle().clone());
             Ok(())
@@ -375,7 +419,8 @@ pub fn main_entry() {
             personal_export, personal_import,
             chat_test, chat_set_key, chat_has_key, chat_start, chat_stop,
             ai_status, ai_pull, ai_open_ollama,
-            machines_list, machines_ssh_hosts, machines_add, machines_remove, machines_probe
+            machines_list, machines_ssh_hosts, machines_add, machines_remove, machines_probe,
+            disk_scan_points, disk_scan, disk_scan_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running SysHub");

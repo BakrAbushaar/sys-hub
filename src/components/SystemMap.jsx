@@ -2,6 +2,9 @@
 // Click a part to open its page.
 import React from 'react'
 import { LEVEL_COLOR, LEVEL_TEXT, levelOf, tempLevel } from '../health.js'
+
+const CAT = { cpu: 'var(--c-cpu)', memory: 'var(--c-mem)', gpu: 'var(--c-gpu)', storage: 'var(--c-disk)', network: 'var(--c-net)', software: 'var(--c-sys)' }
+const ICON = { cpu: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4', memory: 'M3 7h18v8H3zM6 15v3M10 15v3M14 15v3M18 15v3', gpu: 'M3 5h18v11H3zM8 20h8M12 16v4', storage: 'M3 13h18v6H3zM5 13l2-8h10l2 8', network: 'M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0', software: 'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5' }
 import { mainGpu } from '../oc.mjs'
 import { fmtGb, fmtPct, fmtRate, fmtTemp } from '../format.js'
 
@@ -74,7 +77,7 @@ export default function SystemMap({ staticInfo, live, config, onOpen }) {
               key={`w-${n.id}`}
               d={`M${fromX},${s.y} C${midX},${s.y} ${midX},${BOARD.y} ${toX},${BOARD.y}`}
               className={`wire ${n.active ? 'wire-active' : ''}`}
-              stroke={n.neutral ? 'var(--border-strong)' : LEVEL_COLOR[n.level]}
+              stroke={CAT[n.id]}
             />
           )
         })}
@@ -89,7 +92,8 @@ export default function SystemMap({ staticInfo, live, config, onOpen }) {
           const s = SLOTS[n.id]
           const x = s.x - NODE_W / 2
           const y = s.y - NODE_H / 2
-          const color = n.neutral ? 'var(--border-strong)' : LEVEL_COLOR[n.level]
+          const color = n.neutral ? 'var(--text)' : LEVEL_COLOR[n.level]
+          const border = n.level === 'ok' || n.neutral ? 'var(--border)' : LEVEL_COLOR[n.level]
           return (
             <g
               key={n.id}
@@ -100,9 +104,11 @@ export default function SystemMap({ staticInfo, live, config, onOpen }) {
               onClick={() => onOpen(n.id)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen(n.id)}
             >
-              <rect x={x} y={y} width={NODE_W} height={NODE_H} rx="8" style={{ stroke: color }} />
-              {!n.neutral && <circle cx={x + 16} cy={y + 20} r="5" fill={color} />}
-              <text x={x + (n.neutral ? 14 : 28)} y={y + 25} className="node-title">{n.title}</text>
+              <rect x={x} y={y} width={NODE_W} height={NODE_H} rx="12" style={{ stroke: border, strokeWidth: n.level === 'ok' || n.neutral ? 1 : 2 }} />
+              <rect x={x + 12} y={y + 11} width="24" height="24" rx="7" fill={CAT[n.id]} opacity="0.16" />
+              <g transform={`translate(${x + 16} ${y + 15}) scale(0.6667)`}><path d={ICON[n.id]} fill="none" stroke={CAT[n.id]} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></g>
+              {!n.neutral && <circle cx={x + 44} cy={y + 23} r="4" fill={color} />}
+              <text x={x + (n.neutral ? 44 : 54)} y={y + 28} className="node-title">{n.title}</text>
               <text x={x + NODE_W - 14} y={y + 25} textAnchor="end" className="node-value" fill={n.neutral ? 'var(--text)' : color}>{n.value}</text>
               <text x={x + 14} y={y + 47} className="node-sub">{n.sub}</text>
               {Number.isFinite(n.pct) && (

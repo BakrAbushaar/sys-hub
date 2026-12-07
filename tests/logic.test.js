@@ -77,6 +77,30 @@ async function main() {
     assert.strictEqual(recommendModel({ ramGb: 1 }).tooSmall, true)
   })
 
+  console.log('treemap:')
+  await test('squarify fills the box, keeps areas proportional, never overlaps', async () => {
+    const { squarify, fmtBytes } = await load('src/treemap.mjs')
+    const items = [60, 25, 9, 3, 2, 1, 0].map((v, i) => ({ key: i, value: v }))
+    const rect = { x: 0, y: 0, w: 800, h: 360 }
+    const tiles = squarify(items, rect)
+    assert.strictEqual(tiles.length, 6) // zero-size item dropped
+    const total = 100
+    for (const t of tiles) {
+      assert.ok(t.x >= -1e-6 && t.y >= -1e-6 && t.x + t.w <= 800 + 1e-6 && t.y + t.h <= 360 + 1e-6, 'inside the box')
+      assert.ok(Math.abs((t.w * t.h) / (800 * 360) - t.value / total) < 1e-6, 'area matches share')
+    }
+    for (const a of tiles) for (const b of tiles) {
+      if (a === b) continue
+      const overlap = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1e-6 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1e-6
+      assert.ok(!overlap, `tiles ${a.key} and ${b.key} overlap`)
+    }
+    const aspect = Math.max(...tiles.map((t) => Math.max(t.w / t.h, t.h / t.w)))
+    assert.ok(aspect < 6, `tiles stay roughly square (worst ${aspect.toFixed(1)})`)
+    assert.deepStrictEqual(squarify([], rect), [])
+    assert.strictEqual(fmtBytes(1536), '1.5 KB')
+    assert.strictEqual(fmtBytes(250 * 1024 ** 3), '250 GB')
+  })
+
   console.log('personal setup:')
   await test('setup code round-trips and rejects junk', async () => {
     const { encodeSetup, decodeSetup } = await load('src/setupCode.mjs')
@@ -87,6 +111,7 @@ async function main() {
     assert.throws(() => decodeSetup('hello'), /SYSHUB1/)
     assert.throws(() => decodeSetup(encodeSetup({ ui: {} })), /no personal setup/)
   })
+
 
   console.log(`\n${passed} passed, ${failed} failed`)
   process.exit(failed ? 1 : 0)

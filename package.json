@@ -1,7 +1,7 @@
 {
   "name": "sys-hub",
   "productName": "SysHub",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A lightweight one-stop hub for your PCs: live health in green/yellow/red, app installs, setup wizards, other machines over SSH, and an AI assistant. Built with Tauri (Rust).",
   "author": "Bakr Abushaar <bakrabushaar@gmail.com>",
   "license": "MIT",

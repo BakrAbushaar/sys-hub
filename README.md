@@ -20,7 +20,7 @@ irm https://raw.githubusercontent.com/BakrAbushaar/sys-hub/main/install.ps1 | ie
 
 ## What's inside
 
-Everything is colour-coded the same way: **green** = healthy, **yellow** = getting high, **red** = full or critical (you set both levels in Settings).
+Everything is colour-coded the same way: **green** = healthy, **yellow** = getting high, **red** = full or critical (you set both levels in Settings). Each part of the PC also has its own colour (CPU blue, storage orange, network aqua, memory violet, graphics magenta) in a colour-blind-safe order, so you can tell things apart at a glance. The look borrows warm neutrals and serif headings from Anthropic, pill shapes from OpenAI, and colour and soft glow from Gemini; light and dark follow your system or Settings.
 
 | Group | Page | What it does |
 |---|---|---|
@@ -31,6 +31,7 @@ Everything is colour-coded the same way: **green** = healthy, **yellow** = getti
 | **Tools** | **Apps** | Ninite-style: tick apps from 42 curated picks and install them silently via `winget`. **★ Add to my setup** saves them to Personal Setup. |
 | | **Disk setup** | Each disk drawn to scale with its partitions and how full they are. Rename drives, change drive letters, bring offline disks online, and set up a **new empty disk** (one partition, NTFS, a letter). Only truly empty, non-USB, non-system disks can be set up, and you type `ERASE` to confirm. |
 | | **Overclocking** | Can your CPU, board, RAM and GPU overclock; live temps vs safe limits; a step-by-step guide; toolkit install; *Restart into BIOS*. |
+| **Live monitor** | **Storage** | **What's using space**: scan a drive or folder and click through a treemap of what takes the room (sizes as actually used on disk, so cloud-only OneDrive files and sparse virtual disks don't inflate it; ~30 s for 3.7 million files). Plus a space map of all drives coloured by fullness. |
 | **Live monitor** | CPU · Memory · Storage · Network · Graphics · System | Live charts and per-core heatmaps in health colours, with an **ⓘ** explanation on every card. |
 | | **Settings** | Theme (match Windows / light / dark), accent colour, density, your yellow/red levels per metric, update rate, °C/°F. |
 

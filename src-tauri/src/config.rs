@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 pub const CATALOG_JSON: &str = include_str!("../../src/data/catalog.json");
-const ACCENTS: [&str; 4] = ["blue", "violet", "pink", "graphite"]; // no green/yellow/red: those mean health
+const ACCENTS: [&str; 5] = ["blue", "clay", "violet", "pink", "graphite"]; // no green/yellow/red: those mean health
 const KEYS: [&str; 7] = ["refreshMs", "tempUnit", "thresholds", "critical", "ui", "personal", "chat"];
 
 pub fn catalog_ids() -> &'static HashSet<String> {

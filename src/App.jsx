@@ -16,6 +16,7 @@ import PersonalSetup from './sections/PersonalSetup.jsx'
 import DisksSection from './sections/DisksSection.jsx'
 import MachinesSection from './sections/MachinesSection.jsx'
 import { useApps } from './useApps.js'
+import { CATEGORY } from './components/Icon.jsx'
 import { mockStatic, mockTick, MOCK_CONFIG } from './data/mock.js'
 
 const HISTORY_LEN = 90
@@ -165,7 +166,7 @@ function App() {
     const Section = monitor[section]
     const [title, desc] = MONITOR[section]
     page = (
-      <div className="page">
+      <div className="page" data-cat={CATEGORY[section]}>
         <header className="page-head"><div><h1>{title}</h1><p>{desc}</p></div></header>
         <div className="grid"><Section {...sectionProps} /></div>
       </div>

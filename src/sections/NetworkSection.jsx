@@ -16,8 +16,8 @@ export default function NetworkSection({ staticInfo, live, history }) {
           <div><span className="tiny muted">↑ UPLOAD</span><div className="net-val">{fmtRate(tx)}</div></div>
         </div>
         <div style={{ marginTop: 10 }}>
-          <Sparkline data={history.rx} color="var(--accent-2)" height={56} />
-          <Sparkline data={history.tx} color="var(--accent)" height={56} />
+          <Sparkline data={history.rx} color="var(--c-net)" height={56} />
+          <Sparkline data={history.tx} color="var(--c-cpu)" height={56} />
         </div>
       </InfoCard>
 

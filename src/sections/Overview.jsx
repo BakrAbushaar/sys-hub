@@ -56,7 +56,7 @@ function Simple({ s, live, config, setSection }) {
 
       <h2 className="section-title">What’s inside <span className="muted">· click › for more</span></h2>
       <div className="spec">
-        <More label="Processor" value={s.cpu.brand} level={levelOf('cpu', cpuPct, config)} hint="Cores, clocks, load and temperature">
+        <More icon="cpu" cat="cpu" label="Processor" value={s.cpu.brand} level={levelOf('cpu', cpuPct, config)} hint="Cores, clocks, load and temperature">
           <Details rows={[
             ['Cores / threads', `${s.cpu.physicalCores} / ${s.cpu.logicalCores}`],
             ['Base clock', s.cpu.speedGhz ? `${s.cpu.speedGhz} GHz` : ''],
@@ -66,21 +66,21 @@ function Simple({ s, live, config, setSection }) {
           ]} />
           <MeterRow label="Load" pct={cpuPct} lvl={levelOf('cpu', cpuPct, config)} />
         </More>
-        <More label="Memory" value={`${fmtGb(s.memTotalGb)}${ram?.type ? ` ${ram.type}` : ''}${ram?.clockMhz ? ` · ${ram.clockMhz} MHz` : ''}`} level={levelOf('mem', memPct, config)} hint="Each RAM stick and what’s in use">
+        <More icon="memory" cat="mem" label="Memory" value={`${fmtGb(s.memTotalGb)}${ram?.type ? ` ${ram.type}` : ''}${ram?.clockMhz ? ` · ${ram.clockMhz} MHz` : ''}`} level={levelOf('mem', memPct, config)} hint="Each RAM stick and what’s in use">
           <MeterRow label="In use" pct={memPct} lvl={levelOf('mem', memPct, config)} />
           <Details rows={(s.memModules || []).map((m, i) => [`Stick ${i + 1}`, `${fmtGb(m.sizeGb)} ${m.type} ${m.clockMhz ? m.clockMhz + ' MHz' : ''} ${m.manufacturer}`.trim()])} />
         </More>
-        <More label="Graphics" value={gpu?.model || 'Built-in graphics'} hint="Every graphics adapter, video memory and driver">
+        <More icon="gpu" cat="gpu" label="Graphics" value={gpu?.model || 'Built-in graphics'} hint="Every graphics adapter, video memory and driver">
           <Details rows={s.gpus.map((g, i) => [g.model || `Adapter ${i + 1}`, [g.vendor, g.memoryGb ? `${fmtGb(g.memoryGb)} VRAM` : '', g.driver && `driver ${g.driver}`].filter(Boolean).join(' · ')])} />
         </More>
-        <More label="Storage" value={`${fmtGb(total)} total · ${fmtGb(free)} free`} level={fullest ? levelOf('disk', fullest.usePct, config) : undefined} hint="How full each drive is">
+        <More icon="storage" cat="disk" label="Storage" value={`${fmtGb(total)} total · ${fmtGb(free)} free`} level={fullest ? levelOf('disk', fullest.usePct, config) : undefined} hint="How full each drive is">
           {parts.map((p, i) => <MeterRow key={i} label={`${p.mount || p.fs}`} pct={p.usePct} lvl={levelOf('disk', p.usePct, config)} />)}
           <button className="btn btn-small" style={{ marginTop: 8 }} onClick={() => setSection('disks')}>Open Disk setup</button>
         </More>
-        <More label="Motherboard" value={s.board?.model || '—'} hint="Board maker and BIOS version">
+        <More icon="overclock" cat="sys" label="Motherboard" value={s.board?.model || '—'} hint="Board maker and BIOS version">
           <Details rows={[['Maker', s.board?.manufacturer], ['BIOS', [s.bios?.vendor, s.bios?.version].filter(Boolean).join(' · ')], ['BIOS date', s.bios?.date]]} />
         </More>
-        <More label="System" value={osName(s)} hint="Build, architecture, computer name, uptime">
+        <More icon="software" cat="sys" label="System" value={osName(s)} hint="Build, architecture, computer name, uptime">
           <Details rows={[['Build', s.os.kernel], ['Architecture', s.os.arch], ['Computer name', s.os.hostname], ['User', s.user], ['On for', s.uptimeSec ? fmtUptime(s.uptimeSec) : '']]} />
         </More>
       </div>

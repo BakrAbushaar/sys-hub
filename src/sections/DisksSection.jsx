@@ -48,7 +48,7 @@ export default function DisksSection({ config, showToast }) {
   const freeLetters = LETTERS.filter((l) => !used.has(l))
 
   return (
-    <div className="page">
+    <div className="page" data-cat="disk">
       <header className="page-head">
         <div>
           <h1>Disk setup</h1>

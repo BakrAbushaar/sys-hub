@@ -1,4 +1,6 @@
-import { levelOf } from '../health.js'
+import { levelOf, LEVEL_COLOR } from '../health.js'
+import Treemap from '../components/Treemap.jsx'
+import SpaceExplorer from '../components/SpaceExplorer.jsx'
 import React from 'react'
 import InfoCard, { ThresholdSlider } from '../components/InfoCard.jsx'
 import { BarMeter } from '../components/charts.jsx'
@@ -11,6 +13,19 @@ export default function StorageSection({ staticInfo, live, config, setConfig }) 
 
   return (
     <>
+      <InfoCard className="card-full" title="What's using space" infoId="disk_usage">
+        <SpaceExplorer />
+      </InfoCard>
+
+      <InfoCard className="card-full" title="Space map" infoId="disk_usage" sub="Each drive sized by capacity, coloured by how full it is">
+        <Treemap
+          height={200}
+          label="Drives by size"
+          items={partitions.map((p) => ({ key: p.mount || p.fs, name: `${p.mount || p.fs}  ${Math.round(p.usePct)}% full`, value: p.sizeGb * 1073741824, detail: `${fmtGb(p.usedGb ?? (p.usePct / 100) * p.sizeGb)} used of ${fmtGb(p.sizeGb)}` }))}
+          colorOf={(t) => LEVEL_COLOR[levelOf('disk', partitions.find((p) => (p.mount || p.fs) === t.key)?.usePct ?? 0, config)]}
+        />
+      </InfoCard>
+
       <InfoCard wide title="Physical disks" infoId="disk_physical">
         {disks.length ? (
           <div className="rows">

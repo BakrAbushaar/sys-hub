@@ -20,7 +20,7 @@ export default function MemorySection({ staticInfo, live, config, setConfig, his
         <div className="card-body-row">
           <GaugeRing pct={usedPct} level={levelOf('mem', usedPct, config)} size={140} label="RAM" sub={mem ? `${fmtGb(mem.usedGb)} of ${fmtGb(mem.totalGb)}` : undefined} />
           <div className="card-body-chart">
-            <Sparkline data={history.memPct} color={LEVEL_COLOR[levelOf('mem', usedPct, config)]} height={80} max={100} />
+            <Sparkline data={history.memPct} color="var(--c-mem)" height={80} max={100} />
             <span className="muted tiny">live usage history</span>
           </div>
         </div>

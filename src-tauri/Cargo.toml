@@ -1,6 +1,6 @@
 [package]
 name = "syshub"
-version = "0.3.0"
+version = "0.4.0"
 description = "SysHub: your machine, explained"
 authors = ["Bakr Abushaar"]
 license = "MIT"
@@ -32,6 +32,7 @@ futures-util = "0.3"
 keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native-sync-persistent", "crypto-rust"] }
 getrandom = "0.3"
 tiny_http = "0.12"
+rayon = "1"
 url = "2"
 regex = "1"
 
@@ -41,3 +42,6 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }

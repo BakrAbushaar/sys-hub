@@ -25,7 +25,7 @@ export default function CpuSection({ staticInfo, live, config, setConfig, histor
         <div className="card-body-row">
           <GaugeRing pct={load} level={levelOf('cpu', load, config)} size={140} label="used" sub={`avg ${fmtPct(live?.cpu?.avgLoadPct ?? 0)}`} />
           <div className="card-body-chart">
-            <Sparkline data={history.cpu} color={LEVEL_COLOR[levelOf('cpu', load, config)]} height={80} max={100} />
+            <Sparkline data={history.cpu} color="var(--c-cpu)" height={80} max={100} />
             <span className="muted tiny">live load history</span>
           </div>
         </div>

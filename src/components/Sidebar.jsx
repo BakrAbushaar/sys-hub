@@ -1,4 +1,5 @@
 import React from 'react'
+import Icon, { CATEGORY } from './Icon.jsx'
 
 // Grouped by purpose so it's obvious where to go.
 export const NAV = [
@@ -29,7 +30,7 @@ export default function Sidebar({ section, setSection, chatOpen, onToggleChat, h
   return (
     <aside className="sidebar">
       <div className="logo drag-region">
-        <span className="logo-name">SysHub</span>
+        <span className="logo-name"><span className="logo-mark"><Icon name="sparkle" size={14} /></span>SysHub</span>
         <span className="logo-sub">
           <span className={`live-dot ${live ? 'on' : ''}`} /> {hostname || 'This PC'}
         </span>
@@ -46,6 +47,7 @@ export default function Sidebar({ section, setSection, chatOpen, onToggleChat, h
                 aria-current={section === item.id ? 'page' : undefined}
                 onClick={() => setSection(item.id)}
               >
+                <span className="nav-icon" data-cat={CATEGORY[item.id] || 'tool'}><Icon name={item.id} /></span>
                 {item.label}
               </button>
             ))}
@@ -54,9 +56,9 @@ export default function Sidebar({ section, setSection, chatOpen, onToggleChat, h
       </nav>
 
       <div className="sidebar-foot">
-        <button className={`nav-item ${section === 'settings' ? 'nav-active' : ''}`} aria-current={section === 'settings' ? 'page' : undefined} onClick={() => setSection('settings')}>Settings</button>
-        <button className={`btn btn-chat ${chatOpen ? 'btn-accent' : ''}`} onClick={onToggleChat}>
-          AI assistant
+        <button className={`nav-item ${section === 'settings' ? 'nav-active' : ''}`} aria-current={section === 'settings' ? 'page' : undefined} onClick={() => setSection('settings')}><span className="nav-icon" data-cat="tool"><Icon name="settings" /></span>Settings</button>
+        <button className={`btn btn-chat ${chatOpen ? 'btn-chat-on' : ''}`} onClick={onToggleChat}>
+          <span className="chat-spark"><Icon name="sparkle" size={15} /></span> AI assistant
         </button>
         {!isElectron && <div className="preview-badge">Browser preview · demo data</div>}
       </div>

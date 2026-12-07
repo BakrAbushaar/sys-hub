@@ -2,8 +2,9 @@ import React from 'react'
 import { LEVEL_COLOR } from '../health.js'
 
 const ACCENTS = [
-  ['blue', '#0053fd', 'Hermes blue'],
-  ['violet', '#8250df', 'Violet'],
+  ['blue', '#0b57d0', 'Blue'],
+  ['clay', '#c96442', 'Clay'],
+  ['violet', '#6a4ce2', 'Violet'],
   ['pink', '#bf3989', 'Pink'],
   ['graphite', '#57606a', 'Graphite']
 ]

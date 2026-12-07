@@ -71,6 +71,12 @@ if (inTauri) {
     onPullProgress: (cb) => subscribe('ai:pullProgress', cb),
     openOllama: () => call('ai_open_ollama'),
 
+    // What's using space
+    scanPoints: () => call('disk_scan_points'),
+    scanFolder: (path) => call('disk_scan', { path }),
+    cancelScan: () => call('disk_scan_cancel'),
+    onScanProgress: (cb) => subscribe('scan:progress', cb),
+
     // Other PCs and VMs
     listMachines: () => call('machines_list'),
     sshHosts: () => call('machines_ssh_hosts'),
