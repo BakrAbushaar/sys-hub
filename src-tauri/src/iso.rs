@@ -85,12 +85,15 @@ pub async fn download(id: &str, progress: impl Fn(Value)) -> Result<Value, Strin
 
     // Expected hash: pinned in the catalog, or read from the distro's checksum list.
     let expected = match (v["sha256"].as_str(), v["sums"].as_str()) {
-        (Some(h), _) => Some(h.to_lowercase()),
-        (None, Some(sums)) => match client.get(sums).timeout(Duration::from_secs(30)).send().await.and_then(|r| r.error_for_status()) {
-            Ok(r) => r.text().await.ok().and_then(|t| hash_from_sums(&t, &name)),
-            Err(_) => None,
-        },
-        _ => None,
+        (Some(h), _) => h.to_lowercase(),
+        (None, Some(sums)) => {
+            let response = client.get(sums).timeout(Duration::from_secs(30)).send().await
+                .and_then(|r| r.error_for_status())
+                .map_err(|e| format!("Cannot verify this image: checksum list unavailable ({e})."))?;
+            let list = response.text().await.map_err(|e| format!("Cannot read checksum list: {e}"))?;
+            hash_from_sums(&list, &name).ok_or("The checksum list has no SHA-256 entry for this image.")?
+        }
+        _ => return Err("This image has no published checksum in the catalog.".into()),
     };
 
     let dir = iso_dir();
@@ -133,13 +136,11 @@ pub async fn download(id: &str, progress: impl Fn(Value)) -> Result<Value, Strin
     file.flush().map_err(|e| e.to_string())?;
     drop(file);
     let got = format!("{:x}", hasher.finalize());
-    if let Some(want) = &expected {
-        if &got != want {
-            return fail("The download was damaged (checksum didn’t match) and was deleted. Try again.".into(), &part);
-        }
+    if got != expected {
+        return fail("The download was damaged (checksum didn’t match) and was deleted. Try again.".into(), &part);
     }
     std::fs::rename(&part, &dest).map_err(|e| e.to_string())?;
-    Ok(json!({ "path": dest.display().to_string(), "sizeBytes": done, "sha256": got, "verified": expected.is_some() }))
+    Ok(json!({ "path": dest.display().to_string(), "sizeBytes": done, "sha256": got, "verified": true }))
 }
 
 #[cfg(test)]

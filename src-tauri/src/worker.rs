@@ -131,7 +131,8 @@ fn surface_scan(args: &[String], rep: &mut Report) -> Result<(), String> {
     let full = arg(args, "--mode").as_deref() == Some("full");
     let mut map = vec![b'.'; BLOCKS];
     let block_len = size / BLOCKS as u64;
-    let total = if full { size } else { BLOCKS as u64 * CHUNK as u64 };
+    let aligned_size = size / ALIGN as u64 * ALIGN as u64;
+    let total = if full { aligned_size } else { aligned_size.min(BLOCKS as u64 * CHUNK as u64) };
     rep.v["disk"] = json!(disk);
     rep.v["mode"] = json!(if full { "full" } else { "quick" });
     rep.v["total"] = json!(total);
@@ -164,8 +165,8 @@ fn scan_blocks(disk: u32, size: u64, full: bool, map: &mut [u8], rep: &mut Repor
             }
             let t = Instant::now();
             match file.seek_read(buf.buf(len), pos) {
-                Ok(_) => cell = worse(cell, grade_ms(t.elapsed().as_secs_f64() * 1000.0 * CHUNK as f64 / len as f64)),
-                Err(_) => {
+                Ok(n) if n == len => cell = worse(cell, grade_ms(t.elapsed().as_secs_f64() * 1000.0 * CHUNK as f64 / len as f64)),
+                _ => {
                     cell = b'x';
                     errors += 1;
                     if bad.len() < 200 {
@@ -290,7 +291,7 @@ fn write_image(disk: u32, iso: &Path, len: u64, rep: &mut Report) -> Result<(), 
             // The partition table goes last, so Windows doesn't mount the half-written stick and block us.
             head = Some(b[..padded].to_vec());
         } else {
-            dev.seek_write(&b[..padded], pos).map_err(|e| format!("Writing to the USB drive failed: {e}"))?;
+            complete_write(dev.seek_write(&b[..padded], pos), padded)?;
         }
         pos += n as u64;
         rep.v["done"] = json!(pos);
@@ -302,7 +303,7 @@ fn write_image(disk: u32, iso: &Path, len: u64, rep: &mut Report) -> Result<(), 
     let head = head.unwrap_or_default();
     let mut first = Aligned::new(head.len());
     first.buf(head.len()).copy_from_slice(&head);
-    dev.seek_write(first.buf(head.len()), 0).map_err(|e| format!("Writing to the USB drive failed: {e}"))?;
+    complete_write(dev.seek_write(first.buf(head.len()), 0), head.len())?;
     dev.sync_all().map_err(|e| e.to_string())?;
     drop(dev);
     rep.v["phase"] = json!("Finishing");
@@ -314,6 +315,15 @@ fn write_image(disk: u32, iso: &Path, len: u64, rep: &mut Report) -> Result<(), 
 #[cfg(not(windows))]
 fn write_windows(_: u32, _: &Path, _: &mut Report) -> Result<(), String> {
     Err("The USB writer is Windows-only for now.".into())
+}
+
+#[cfg(any(windows, test))]
+fn complete_write(result: std::io::Result<usize>, expected: usize) -> Result<(), String> {
+    let written = result.map_err(|e| format!("Writing to the USB drive failed: {e}"))?;
+    if written != expected {
+        return Err(format!("Incomplete USB write: wrote {written} of {expected} bytes."));
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -442,6 +452,13 @@ pub fn cleanup(out: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_usb_writes_are_errors() {
+        assert!(complete_write(Ok(0), ALIGN).is_err());
+        assert!(complete_write(Ok(512), ALIGN).is_err());
+        assert!(complete_write(Ok(ALIGN), ALIGN).is_ok());
+    }
 
     #[test]
     fn grading_and_worst_cell() {

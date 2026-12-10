@@ -30,6 +30,7 @@ pub struct AppState {
     chats: Mutex<std::collections::HashMap<String, tauri::async_runtime::JoinHandle<()>>>,
     scan: Mutex<Option<std::sync::Arc<diskscan::Progress>>>,
     job: Mutex<Option<PathBuf>>, // progress file of the running admin job (surface scan / USB write)
+    job_launch: tokio::sync::Mutex<()>,
 }
 
 impl AppState {
@@ -407,6 +408,8 @@ async fn health_tool(id: String) -> Result<Value, String> {
 // ---- admin jobs: surface scan, USB writer ---------------------------------------------------
 
 async fn start_job(state: &AppState, args: Vec<String>) -> Result<Value, String> {
+    // Reserve the launch slot while the asynchronous UAC prompt is open.
+    let _launch = state.job_launch.try_lock().map_err(|_| "A job is already starting.")?;
     if let Some(out) = state.job.lock().unwrap().as_ref() {
         let st = worker::status(out);
         if matches!(st["state"].as_str(), Some("running" | "starting")) {
@@ -518,6 +521,7 @@ pub fn main_entry() {
                 chats: Mutex::new(Default::default()),
                 scan: Mutex::new(None),
                 job: Mutex::new(None),
+                job_launch: tokio::sync::Mutex::new(()),
             });
             start_live_loop(app.handle().clone());
             Ok(())
