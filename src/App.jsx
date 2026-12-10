@@ -30,7 +30,7 @@ const MONITOR = {
   storage: ['Storage', 'Drives, how full they are, and read/write activity.'],
   network: ['Network', 'Download and upload speed, adapters and addresses.'],
   gpu: ['Graphics & displays', 'Graphics card and connected monitors.'],
-  software: ['System & processes', 'Windows details and the programs using the most CPU.']
+  software: ['System & processes', 'Operating system details and the programs using the most CPU.']
 }
 export const isElectron = typeof window !== 'undefined' && !!window.sysHub
 
@@ -40,10 +40,13 @@ function App() {
   const [config, setConfigState] = useState(isElectron ? null : MOCK_CONFIG)
   const [history, setHistory] = useState({ cpu: [], memPct: [], rx: [], tx: [] })
   const [section, setSection] = useState('overview')
+  const [bootError, setBootError] = useState('')
+  const [bootAttempt, setBootAttempt] = useState(0)
   const [chatOpen, setChatOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   const apps = useApps()
+  const previewRefreshMs = isElectron ? null : config.refreshMs
 
   const showToast = useCallback((msg, isError = false) => {
     setToast({ msg, isError })
@@ -53,33 +56,21 @@ function App() {
 
   // ---- data wiring -------------------------------------------------------
   useEffect(() => {
-    let unsubLive = null
-    let interval = null
-
-    if (isElectron) {
-      window.sysHub.getStaticInfo().then(setStaticInfo).catch(console.error)
-      window.sysHub.getConfig().then(setConfigState).catch(console.error)
-      unsubLive = window.sysHub.onLiveSnapshot((snap) => {
-        setLive(snap)
-        pushHistory(snap)
-      })
-    } else {
-      // Browser preview mode (no Electron): drive the UI with mock data.
+    if (!isElectron) {
       setStaticInfo(mockStatic())
-      const tick = () => {
-        const snap = mockTick()
-        setLive(snap)
-        pushHistory(snap)
-      }
-      tick()
-      interval = setInterval(tick, 2000)
+      return
     }
 
-    return () => {
-      if (unsubLive) unsubLive()
-      if (interval) clearInterval(interval)
-    }
-  }, [])
+    let active = true
+    Promise.all([window.sysHub.getStaticInfo(), window.sysHub.getConfig()])
+      .then(([info, settings]) => {
+        if (!active) return
+        setStaticInfo(info)
+        setConfigState(settings)
+      })
+      .catch((err) => { if (active) setBootError(err?.message || String(err)) })
+    return () => { active = false }
+  }, [bootAttempt])
 
   const pushHistory = useCallback((snap) => {
     setHistory((h) => {
@@ -95,6 +86,17 @@ function App() {
       }
     })
   }, [])
+
+  useEffect(() => {
+    function receive(snap) {
+      setLive(snap)
+      pushHistory(snap)
+    }
+    if (isElectron) return window.sysHub.onLiveSnapshot(receive)
+    receive(mockTick())
+    const interval = setInterval(() => receive(mockTick()), previewRefreshMs)
+    return () => clearInterval(interval)
+  }, [previewRefreshMs, pushHistory])
 
   const configRef = useRef(config)
   configRef.current = config
@@ -124,6 +126,7 @@ function App() {
             else next[k] = v
           }
         }
+        configRef.current = next
         setConfigState(next)
         showToast('Setting saved')
         return next
@@ -139,8 +142,13 @@ function App() {
   if (!staticInfo || !config) {
     return (
       <div className="boot">
-        <div className="boot-mark" />
-        <p>Reading your machine…</p>
+        {bootError ? <>
+          <p role="alert">Dashboard could not read this machine. {bootError}</p>
+          <button className="btn" onClick={() => { setBootError(''); setBootAttempt(n => n + 1) }}>Retry</button>
+        </> : <>
+          <div className="boot-mark" />
+          <p role="status">Reading your machine…</p>
+        </>}
       </div>
     )
   }

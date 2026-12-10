@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import AppIcon from '../components/AppIcon.jsx'
 import OSES from '../data/isos.json'
 import { useJob } from '../useJob.js'
@@ -15,6 +15,8 @@ export default function IsoSection({ showToast }) {
   const [pick, setPick] = useState(() => Object.fromEntries(OSES.map((o) => [o.id, o.versions[0].id])))
   const [dl, setDl] = useState(null) // { id, done, total, mbps }
   const [isos, setIsos] = useState(null)
+  const [pickedFiles, setPickedFiles] = useState([])
+  const previewDownload = useRef(null)
   const [iso, setIso] = useState(null) // chosen ISO path
   const [usbs, setUsbs] = useState(null)
   const [usb, setUsb] = useState(null) // chosen disk number
@@ -36,7 +38,7 @@ export default function IsoSection({ showToast }) {
     const onFocus = () => { refreshIsos(); refreshUsbs() }
     window.addEventListener('focus', onFocus)
     const unsub = hub?.onIsoProgress((p) => setDl(p))
-    return () => { window.removeEventListener('focus', onFocus); unsub?.() }
+    return () => { window.removeEventListener('focus', onFocus); unsub?.(); previewDownload.current?.abort() }
   }, [refreshIsos, refreshUsbs])
 
   const download = async (v) => {
@@ -45,9 +47,15 @@ export default function IsoSection({ showToast }) {
       let r
       if (hub) r = await hub.downloadIso(v.id)
       else {
-        for (let i = 1; i <= 10; i++) { await new Promise((res) => setTimeout(res, 250)); setDl({ id: v.id, done: (v.sizeBytes * i) / 10, total: v.sizeBytes, mbps: 85 }) }
+        const controller = new AbortController()
+        previewDownload.current = controller
+        for (let i = 1; i <= 10; i++) {
+          await new Promise((res) => setTimeout(res, 250))
+          if (controller.signal.aborted) return
+          setDl({ id: v.id, done: (v.sizeBytes * i) / 10, total: v.sizeBytes, mbps: 85 })
+        }
         r = { path: `C:\\Users\\you\\Downloads\\SysHub ISOs\\${v.url.split('/').pop()}`, sizeBytes: v.sizeBytes, verified: true }
-        setIsos((list) => [{ path: r.path, name: v.url.split('/').pop(), sizeBytes: v.sizeBytes }, ...(list || [])])
+        setIsos((list) => [{ path: r.path, name: v.url.split('/').pop(), sizeBytes: v.sizeBytes }, ...(list || []).filter(x => x.path !== r.path)])
       }
       showToast(r.verified ? 'Downloaded and verified ✓' : 'Downloaded (no checksum to verify against)')
       setIso(r.path)
@@ -55,6 +63,7 @@ export default function IsoSection({ showToast }) {
     } catch (e) {
       showToast(e.message, true)
     } finally {
+      previewDownload.current = null
       setDl(null)
     }
   }
@@ -62,11 +71,12 @@ export default function IsoSection({ showToast }) {
   const addOwn = async () => {
     const p = hub ? await hub.pickIso().catch((e) => showToast(e.message, true)) : 'C:\\Users\\you\\Desktop\\my-custom.iso'
     if (!p) return
-    setIsos((list) => (list?.some((x) => x.path === p) ? list : [{ path: p, name: p.split(/[\\/]/).pop(), sizeBytes: null }, ...(list || [])]))
+    setPickedFiles((list) => list.some((x) => x.path === p) ? list : [{ path: p, name: p.split(/[\\/]/).pop() }, ...list])
     setIso(p)
   }
 
-  const chosenIso = isos?.find((x) => x.path === iso)
+  const files = [...pickedFiles.filter(p => !isos?.some(x => x.path === p.path)), ...(isos || [])]
+  const chosenIso = files.find((x) => x.path === iso)
   const chosenUsb = usbs?.find((d) => d.number === usb)
   const tooSmall = chosenIso?.sizeBytes && chosenUsb && chosenUsb.sizeGb * 1e9 < chosenIso.sizeBytes
   const usbJob = job.job?.kind === 'usb' ? job.job : null
@@ -114,7 +124,7 @@ export default function IsoSection({ showToast }) {
                   <div className="bar-track"><div className="bar-fill" style={{ width: `${dl.total ? (dl.done / dl.total) * 100 : 0}%` }} /></div>
                   <div className="os-actions tiny muted">
                     <span style={{ flex: 1 }}>{fmtBytes(dl.done)} of {fmtBytes(dl.total)}{dl.mbps ? ` · ${Math.round(dl.mbps)} MB/s` : ''}</span>
-                    {hub && <button className="btn btn-small" onClick={() => hub.cancelIsoDownload()}>Cancel</button>}
+                    <button className="btn btn-small" onClick={() => hub ? hub.cancelIsoDownload().catch(e => showToast(e.message, true)) : previewDownload.current?.abort()}>Cancel</button>
                   </div>
                 </>
               ) : (
@@ -139,8 +149,8 @@ export default function IsoSection({ showToast }) {
       </div>
       <div className="spec" role="radiogroup" aria-label="ISO files">
         {isos === null && <p className="muted small" style={{ padding: 12, margin: 0 }}>Looking…</p>}
-        {isos?.length === 0 && <p className="muted small" style={{ padding: 12, margin: 0 }}>No ISO files yet. Download one above.</p>}
-        {isos?.map((x) => (
+        {isos !== null && files.length === 0 && <p className="muted small" style={{ padding: 12, margin: 0 }}>No ISO files yet. Download one above.</p>}
+        {files.map((x) => (
           <label key={x.path} className={`iso-row ${iso === x.path ? 'is-on' : ''}`}>
             <input type="radio" name="iso" checked={iso === x.path} onChange={() => setIso(x.path)} />
             <AppIcon id={guessIcon(x.name)} name={x.name} size={22} />

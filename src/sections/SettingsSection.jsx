@@ -17,9 +17,9 @@ const METRICS = [
 
 function Seg({ value, options, onChange, label }) {
   return (
-    <div className="seg" role="radiogroup" aria-label={label}>
+    <div className="seg" role="group" aria-label={label}>
       {options.map(([v, text]) => (
-        <button key={v} role="radio" aria-checked={value === v} className={value === v ? 'seg-on' : ''} onClick={() => onChange(v)}>{text}</button>
+        <button key={v} aria-pressed={value === v} className={value === v ? 'seg-on' : ''} onClick={() => onChange(v)}>{text}</button>
       ))}
     </div>
   )
@@ -34,7 +34,7 @@ export default function SettingsSection({ config, setConfig }) {
       <header className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>Make SysHub look and warn the way you like. Changes save instantly.</p>
+          <p>Choose Dashboard’s appearance, health thresholds and update interval.</p>
         </div>
       </header>
 
@@ -42,11 +42,11 @@ export default function SettingsSection({ config, setConfig }) {
       <div className="spec">
         <div className="set-row">
           <span>Theme</span>
-          <Seg label="Theme" value={ui.theme} onChange={(theme) => setUi({ theme })} options={[['system', 'Match Windows'], ['light', 'Light'], ['dark', 'Dark']]} />
+          <Seg label="Theme" value={ui.theme} onChange={(theme) => setUi({ theme })} options={[['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']]} />
         </div>
         <div className="set-row">
           <span>Accent colour<small>Green, yellow and red are kept for health.</small></span>
-          <div className="swatches" role="radiogroup" aria-label="Accent colour">
+          <div className="swatches" role="group" aria-label="Accent colour">
             {ACCENTS.map(([id, hex, name]) => (
               <button key={id} className="swatch" style={{ background: hex }} title={name} aria-label={name} aria-pressed={ui.accent === id} onClick={() => setUi({ accent: id })} />
             ))}
