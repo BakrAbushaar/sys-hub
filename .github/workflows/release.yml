@@ -1,70 +1,102 @@
 name: Release
 
-# Builds Windows / macOS (Apple Silicon + Intel) / Linux installers with Tauri whenever a v* tag
-# is pushed, and attaches them to a GitHub release. The one-line installers download from it.
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify tag version and production history
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node scripts/release-version.mjs "$TAG"
+
   build:
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
-            args: ''
-            targets: ''
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
           - os: macos-latest
-            args: '--target aarch64-apple-darwin'
-            targets: aarch64-apple-darwin
+            target: aarch64-apple-darwin
+            bundles: dmg
           - os: macos-latest
-            args: '--target x86_64-apple-darwin'
-            targets: x86_64-apple-darwin
+            target: x86_64-apple-darwin
+            bundles: dmg
           - os: ubuntu-22.04
-            args: ''
-            targets: ''
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/desktop-build
         with:
-          node-version: 22
-          cache: npm
-
-      - name: Linux build libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev
-
-      # src-tauri/rust-toolchain.toml pins the Rust version; install it plus any cross targets.
-      - name: Rust toolchain
+          target: ${{ matrix.target }}
+      - run: npm run build
+      - run: npm test
+      - name: Package installers
         shell: bash
-        run: |
-          rustup toolchain install 1.100.0 --profile minimal
-          if [ -n "${{ matrix.targets }}" ]; then rustup target add --toolchain 1.100.0 ${{ matrix.targets }}; fi
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Test
-        run: npm run test:logic
-
-      - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ matrix.target }}
+          BUNDLES: ${{ matrix.bundles }}
+        run: |
+          npm run tauri -- build --target "$TARGET" --bundles "$BUNDLES" -- --locked
+          bundle="src-tauri/target/$TARGET/release/bundle"
+          mkdir installers
+          case "$RUNNER_OS" in
+            Windows) cp "$bundle"/nsis/*_x64-setup.exe installers/ ;;
+            macOS) cp "$bundle"/dmg/*.dmg installers/ ;;
+            Linux) cp "$bundle"/deb/*_amd64.deb "$bundle"/appimage/*_amd64.AppImage installers/ ;;
+          esac
+      - uses: actions/upload-artifact@v4
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'SysHub ${{ github.ref_name }}'
-          releaseBody: 'Install with one line: see the README. Unsigned builds: macOS may ask you to right-click → Open; Windows SmartScreen shows "More info → Run anyway".'
-          releaseDraft: false
-          args: ${{ matrix.args }}
+          name: installer-${{ matrix.target }}
+          path: installers/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Publish the complete installer set
+        working-directory: installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Each supported architecture must have its installer before the release becomes visible.
+          sha256sum *_x64-setup.exe *_x64.dmg *_aarch64.dmg *_amd64.deb *_amd64.AppImage > SHA256SUMS
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            [[ "$draft" == true ]] || { echo "This version is already published"; exit 1; }
+          else
+            gh release create "$TAG" --verify-tag --draft --title "Dashboard $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" ./* --clobber
+          gh release edit "$TAG" --draft=false

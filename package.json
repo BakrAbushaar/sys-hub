@@ -1,6 +1,6 @@
 {
   "name": "sys-hub",
-  "productName": "SysHub",
+  "productName": "Dashboard",
   "version": "0.4.0",
   "description": "A lightweight one-stop hub for your PCs: live health in green/yellow/red, app installs, setup wizards, other machines over SSH, and an AI assistant. Built with Tauri (Rust).",
   "author": "Bakr Abushaar <bakrabushaar@gmail.com>",
@@ -14,7 +14,7 @@
     "build": "vite build",
     "dist": "tauri build",
     "test:logic": "node tests/logic.test.js",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
+    "test:rust": "cd src-tauri && cargo test --locked --lib",
     "test": "npm run test:logic && npm run test:rust",
     "tauri": "tauri"
   },

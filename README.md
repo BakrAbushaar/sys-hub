@@ -1,8 +1,8 @@
-# SysHub ✦
+# Dashboard
 
 **Your machine, explained.** A one-stop hub for everything about your PC — live hardware stats, beautiful visualizations, plain-language explanations of every component, and a built-in AI assistant that can help you change settings.
 
-Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): a live diagram of your PC in green/yellow/red, one-click app installs, a fresh-setup wizard, a portable personal setup, disk setup, and an AI assistant that runs locally or on a free cloud model.
+Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): live component cards with usage bars and health labels, one-click app installs, a fresh-setup wizard, a portable personal setup, disk setup, and an AI assistant that runs locally or on a free cloud model.
 
 ## Install (one line)
 
@@ -24,8 +24,8 @@ Everything is colour-coded the same way: **green** = healthy, **yellow** = getti
 
 | Group | Page | What it does |
 |---|---|---|
-| **Your PC** | **Overview** | A live **system map**: every part wired to the motherboard and coloured by health; click a part to open it. Below it, each part has a **›** row: hover for a hint, click for the details. *Advanced* shows the full spec sheet. |
-| | **Machines** | Your other PCs, servers and VMs as health cards (CPU, memory, fullest disk, temperature, uptime), checked every 10 s while open; click one for its live system map. Connect over **SSH with nothing installed** (uses your `~/.ssh/config` hosts and keys; Linux, macOS, Windows with OpenSSH) or pair with **`syshub --agent`** running on the other machine. |
+| **Your PC** | **Overview** | Select a component card for live readings or expand an inventory row for details. Advanced Overview brings together health checks, network inspection, processes, and hardware inventory. |
+| | **Machines** | Your other PCs, servers and VMs as health cards (CPU, memory, fullest disk, temperature, uptime), checked every 10 s while open; select one for its component readings. Connect over **SSH with nothing installed** (uses your `~/.ssh/config` hosts and keys; Linux, macOS, Windows with OpenSSH) or pair with **`syshub --agent`** running on the other machine. |
 | | **Fresh Setup** | Pick **Gaming** or **Work**: installs the recommended apps and applies a matching power profile. Every changed power setting is saved first, so **Revert** restores your exact originals. |
 | | **Personal Setup** | Tag the apps you always want, plus a power profile and your look. Save it to a file or copy a one-line `SYSHUB1:` code; on a fresh PC load it and press **Run my setup**: it installs and configures everything. |
 | **Tools** | **Apps** | Ninite-style: tick apps from 42 curated picks and install them silently via `winget`. **★ Add to my setup** saves them to Personal Setup. |
@@ -52,14 +52,23 @@ Connect it in one of three ways (⚙ in the panel):
 - **SSH (nothing to install):** Machines → Add machine → pick a host from your SSH config (or type `user@host`). SysHub runs one small read-only script per check using your own SSH keys; it never asks for passwords.
 - **SysHub agent:** install SysHub on the other machine and run `syshub --agent` (default port 47800, `--port N` to change). It prints a pairing code; enter the machine's address and that code in Machines → Add machine. The agent serves read-only stats over plain HTTP on your local network, so use it on networks you trust.
 
+## Development and production
+
+`develop` holds the next Dashboard version. `main` tracks production. The download links above use the latest published release.
+
+1. Branch from an up-to-date `develop` for each feature or fix. Group related changes in a commit, such as `fix(machines): distinguish missing CPU readings from idle`.
+2. Open a pull request into `develop`. Include the user-visible change and how you tested it. GitHub runs the frontend build, JavaScript tests and Rust tests on Windows and Linux. After merge, the **Test** workflow attaches a browser preview of that revision. Serve the extracted files over localhost to try it with demo data.
+3. Promote a tested revision through a pull request from `develop` to `main`. Use a merge commit for this long-lived branch pair to preserve their shared history.
+4. To publish Dashboard, align the npm, Tauri and Cargo versions and lockfiles, then tag the production commit `vX.Y.Z`. The Dashboard release workflow validates the tag, builds all installers, and publishes them together with SHA-256 checksums.
+
 ## Run from source
 
-Needs Node 22+ and Rust (the version is pinned in `src-tauri/rust-toolchain.toml`). On Windows also the Visual Studio C++ Build Tools; on Linux `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev`.
+Needs Node 22+ and Rust (the version is pinned in `src-tauri/rust-toolchain.toml`). On Windows also the Visual Studio C++ Build Tools; on Linux `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev`.
 
 ```sh
-git clone https://github.com/BakrAbushaar/sys-hub.git
+git clone --branch develop https://github.com/BakrAbushaar/sys-hub.git
 cd sys-hub
-npm install
+npm ci
 npm run dev        # Tauri window with hot reload
 npm test           # UI logic tests + Rust backend tests
 npm run dist       # installers in src-tauri/target/release/bundle
