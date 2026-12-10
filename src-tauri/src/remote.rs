@@ -6,9 +6,13 @@ use crate::util::{random_hex, run, write_atomic};
 use regex::Regex;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 // ---- saved machines ---------------------------------------------------------------------------
+
+// Serialize read-modify-write operations from simultaneous probes and UI commands.
+static MACHINE_UPDATES: Mutex<()> = Mutex::new(());
 
 fn file(dir: &Path) -> PathBuf {
     dir.join("machines.json")
@@ -58,6 +62,7 @@ pub fn add(dir: &Path, m: &Value) -> Result<Value, String> {
     let fallback = saved["target"].as_str().or(saved["url"].as_str()).unwrap_or("Machine").to_string();
     saved["id"] = json!(random_hex(6));
     saved["name"] = json!(if name.is_empty() { fallback } else { name });
+    let _guard = MACHINE_UPDATES.lock().unwrap_or_else(|e| e.into_inner());
     let mut list = load(dir);
     if list.len() >= 50 {
         return Err("That's a lot of machines! Remove one first.".into());
@@ -68,6 +73,7 @@ pub fn add(dir: &Path, m: &Value) -> Result<Value, String> {
 }
 
 pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
+    let _guard = MACHINE_UPDATES.lock().unwrap_or_else(|e| e.into_inner());
     let mut list = load(dir);
     list.retain(|m| m["id"] != id);
     store(dir, &list)
@@ -215,7 +221,7 @@ fn shape(platform: &str, host: &str, osname: &str, kernel: &str, arch: &str, mod
             "gpus": [], "displays": [], "interfaces": [], "gateway": null, "battery": null,
         },
         "live": {
-            "cpu": { "loadPct": load.map(|l| (l * 10.0).round() / 10.0).unwrap_or(0.0), "avgLoadPct": load.unwrap_or(0.0), "cores": [], "speedGhz": 0, "tempC": temp, "tempMaxC": temp },
+            "cpu": { "loadPct": load.map(|l| (l * 10.0).round() / 10.0), "avgLoadPct": load, "cores": [], "speedGhz": 0, "tempC": temp, "tempMaxC": temp },
             "mem": { "totalGb": gbs(mem_total), "usedGb": gbs(mem_used), "availableGb": gbs(mem_total - mem_used), "cachedGb": 0, "swapTotalGb": 0, "swapUsedGb": 0 },
             "net": [], "diskIO": { "readKbSec": 0, "writeKbSec": 0 },
         }
@@ -275,14 +281,30 @@ pub async fn probe(dir: &Path, id: &str) -> Result<Value, String> {
             if res.status().as_u16() == 401 {
                 return Err("The agent refused the pairing code.".into());
             }
-            res.json::<Value>().await.map_err(|e| e.to_string())?
+            let res = res.error_for_status().map_err(|e| e.to_string())?;
+            let stats = res.json::<Value>().await.map_err(|e| e.to_string())?;
+            validate_agent_stats(&stats)?;
+            stats
         }
         _ => return Err("Unknown machine type.".into()),
     };
     Ok(json!({ "id": id, "ok": true, "at": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0), "staticInfo": data["staticInfo"], "live": data["live"] }))
 }
 
+fn validate_agent_stats(stats: &Value) -> Result<(), String> {
+    let info = &stats["staticInfo"];
+    let valid = info["os"]["platform"].is_string()
+        && info["cpu"]["brand"].is_string()
+        && info["disks"]["partitions"].as_array().is_some_and(|parts| parts.iter().all(Value::is_object))
+        && info["gpus"].as_array().is_some_and(|gpus| gpus.iter().all(Value::is_object))
+        && stats["live"]["cpu"].is_object()
+        && stats["live"]["mem"].is_object()
+        && stats["live"]["net"].as_array().is_some_and(|nets| nets.iter().all(Value::is_object));
+    if valid { Ok(()) } else { Err("The agent returned an incomplete or incompatible snapshot.".into()) }
+}
+
 fn remember_os(dir: &Path, id: &str, os: &str) {
+    let _guard = MACHINE_UPDATES.lock().unwrap_or_else(|e| e.into_inner());
     let mut list = load(dir);
     for m in list.iter_mut() {
         if m["id"] == id {
@@ -389,6 +411,16 @@ mod tests {
     fn ssh_config_hosts() {
         let cfg = "Host mac\n  HostName 192.168.1.240\nHost pve minecraft-vm\nHost *\n  ForwardAgent no\nhost groupc-*\nHost groupc-dev-app";
         assert_eq!(parse_ssh_config(cfg), vec!["mac", "pve", "minecraft-vm", "groupc-dev-app"]);
+    }
+
+    #[test]
+    fn missing_cpu_sample_and_incompatible_agent() {
+        let mut stats = from_posix("os=Linux\nhost=vm\n").unwrap();
+        assert!(stats["live"]["cpu"]["loadPct"].is_null());
+        assert!(validate_agent_stats(&stats).is_ok());
+        stats["staticInfo"]["disks"]["partitions"] = json!(null);
+        assert!(validate_agent_stats(&stats).is_err());
+        assert!(validate_agent_stats(&json!({"error": "offline"})).is_err());
     }
 
     #[test]

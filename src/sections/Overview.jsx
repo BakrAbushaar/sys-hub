@@ -2,13 +2,13 @@ import React, { useState } from 'react'
 import { BarMeter } from '../components/charts.jsx'
 import { fmtGb, fmtPct, fmtUptime, fmtTemp } from '../format.js'
 import { mainGpu } from '../oc.mjs'
-import { levelOf } from '../health.js'
-import SystemMap from '../components/SystemMap.jsx'
+import { levelOf, machineHealth } from '../health.js'
+import HealthCards from '../components/HealthCards.jsx'
 import More, { Details } from '../components/More.jsx'
 
 const MODE_KEY = 'syshub.overviewMode'
 function savedMode() {
-  try { return localStorage.getItem(MODE_KEY) || 'simple' } catch { return 'simple' }
+  try { return localStorage.getItem(MODE_KEY) === 'advanced' ? 'advanced' : 'simple' } catch { return 'simple' }
 }
 
 export default function Overview({ staticInfo, live, config, setSection }) {
@@ -23,14 +23,14 @@ export default function Overview({ staticInfo, live, config, setSection }) {
       <header className="page-head">
         <div>
           <h1>Overview</h1>
-          <p>{mode === 'simple' ? 'A live map of your PC. Green is healthy, yellow is getting high, red is critical.' : 'The full spec sheet: every part, model and number SysHub can read.'}</p>
+          <p>{mode === 'simple' ? 'Live readings for this PC. Select a card to inspect its component.' : 'Troubleshooting tools and hardware inventory.'}</p>
         </div>
         <div className="seg" role="tablist" aria-label="Detail level">
           <button role="tab" aria-selected={mode === 'simple'} className={mode === 'simple' ? 'seg-on' : ''} onClick={() => setMode('simple')}>Simple</button>
           <button role="tab" aria-selected={mode === 'advanced'} className={mode === 'advanced' ? 'seg-on' : ''} onClick={() => setMode('advanced')}>Advanced</button>
         </div>
       </header>
-      {mode === 'simple' ? <Simple s={staticInfo} live={live} config={config} setSection={setSection} /> : <Advanced s={staticInfo} live={live} config={config} />}
+      {mode === 'simple' ? <Simple s={staticInfo} live={live} config={config} setSection={setSection} /> : <Advanced setSection={setSection} s={staticInfo} live={live} config={config} />}
     </div>
   )
 }
@@ -45,18 +45,16 @@ function Simple({ s, live, config, setSection }) {
   const total = parts.reduce((a, p) => a + p.sizeGb, 0)
   const free = parts.reduce((a, p) => a + (p.sizeGb - p.usedGb), 0)
   const ram = s.memModules?.[0]
-  const cpuPct = live?.cpu?.loadPct ?? 0
-  const memPct = live?.mem?.totalGb ? (live.mem.usedGb / live.mem.totalGb) * 100 : 0
-  const fullest = parts.slice().sort((a, b) => b.usePct - a.usePct)[0]
+  const { cpu: cpuPct, memPct, memLevel, diskLevel, cpuLevel } = machineHealth(s, live, config)
   const temp = live?.cpu?.tempC
 
   return (
     <>
-      <SystemMap staticInfo={s} live={live} config={config} onOpen={setSection} />
+      <HealthCards staticInfo={s} live={live} config={config} onOpen={setSection} />
 
       <h2 className="section-title">What’s inside <span className="muted">· click › for more</span></h2>
       <div className="spec">
-        <More icon="cpu" cat="cpu" label="Processor" value={s.cpu.brand} level={levelOf('cpu', cpuPct, config)} hint="Cores, clocks, load and temperature">
+        <More icon="cpu" cat="cpu" label="Processor" value={s.cpu.brand} level={cpuLevel} hint="Cores, clocks, load and temperature">
           <Details rows={[
             ['Cores / threads', `${s.cpu.physicalCores} / ${s.cpu.logicalCores}`],
             ['Base clock', s.cpu.speedGhz ? `${s.cpu.speedGhz} GHz` : ''],
@@ -66,14 +64,14 @@ function Simple({ s, live, config, setSection }) {
           ]} />
           <MeterRow label="Load" pct={cpuPct} lvl={levelOf('cpu', cpuPct, config)} />
         </More>
-        <More icon="memory" cat="mem" label="Memory" value={`${fmtGb(s.memTotalGb)}${ram?.type ? ` ${ram.type}` : ''}${ram?.clockMhz ? ` · ${ram.clockMhz} MHz` : ''}`} level={levelOf('mem', memPct, config)} hint="Each RAM stick and what’s in use">
+        <More icon="memory" cat="mem" label="Memory" value={`${fmtGb(s.memTotalGb)}${ram?.type ? ` ${ram.type}` : ''}${ram?.clockMhz ? ` · ${ram.clockMhz} MHz` : ''}`} level={memLevel} hint="Each RAM stick and what’s in use">
           <MeterRow label="In use" pct={memPct} lvl={levelOf('mem', memPct, config)} />
           <Details rows={(s.memModules || []).map((m, i) => [`Stick ${i + 1}`, `${fmtGb(m.sizeGb)} ${m.type} ${m.clockMhz ? m.clockMhz + ' MHz' : ''} ${m.manufacturer}`.trim()])} />
         </More>
-        <More icon="gpu" cat="gpu" label="Graphics" value={gpu?.model || 'Built-in graphics'} hint="Every graphics adapter, video memory and driver">
+        <More icon="gpu" cat="gpu" label="Graphics" value={gpu?.model || 'No adapter reported'} hint="Every graphics adapter, video memory and driver">
           <Details rows={s.gpus.map((g, i) => [g.model || `Adapter ${i + 1}`, [g.vendor, g.memoryGb ? `${fmtGb(g.memoryGb)} VRAM` : '', g.driver && `driver ${g.driver}`].filter(Boolean).join(' · ')])} />
         </More>
-        <More icon="storage" cat="disk" label="Storage" value={`${fmtGb(total)} total · ${fmtGb(free)} free`} level={fullest ? levelOf('disk', fullest.usePct, config) : undefined} hint="How full each drive is">
+        <More icon="storage" cat="disk" label="Storage" value={`${fmtGb(total)} total · ${free === 0 && parts.length ? '0 GB' : fmtGb(free)} free`} level={diskLevel} hint="How full each drive is">
           {parts.map((p, i) => <MeterRow key={i} label={`${p.mount || p.fs}`} pct={p.usePct} lvl={levelOf('disk', p.usePct, config)} />)}
           <button className="btn btn-small" style={{ marginTop: 8 }} onClick={() => setSection('disks')}>Open Disk setup</button>
         </More>
@@ -92,7 +90,7 @@ function MeterRow({ label, pct, lvl }) {
   return (
     <div className="meter">
       <span className="small">{label}</span>
-      <BarMeter pct={pct} level={lvl} />
+      {Number.isFinite(pct) ? <BarMeter pct={pct} level={lvl} /> : <span />}
       <span className="meter-val">{fmtPct(pct)}</span>
     </div>
   )
@@ -121,16 +119,21 @@ function Table({ title, cols, rows }) {
       <div className="tbl-wrap">
         <table className="tbl">
           <thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c || '—'}</td>)}</tr>)}</tbody>
+          <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c === '' ? '—' : c ?? '—'}</td>)}</tr>)}</tbody>
         </table>
       </div>
     </>
   )
 }
 
-function Advanced({ s, live, config }) {
+function Advanced({ s, live, config, setSection }) {
   return (
     <>
+      <div className="page-actions">
+        {[['health', 'Run health checks'], ['network', 'Inspect network'], ['software', 'Inspect processes']].map(([id, label]) =>
+          <button key={id} className="btn" onClick={() => setSection(id)}>{label}</button>
+        )}
+      </div>
       <KV title="System" rows={[
         ['Operating system', osName(s)],
         ['Kernel / build', s.os.kernel],

@@ -15,3 +15,24 @@ export function levelOf(kind, pct, config) {
 }
 
 export const tempLevel = (c) => level(c, TEMP_LEVELS.warn, TEMP_LEVELS.crit)
+
+function worstLevel(levels) {
+  return ['bad', 'warn', 'ok'].find((severity) => levels.includes(severity))
+}
+
+export function machineHealth(staticInfo, live, config) {
+  const cpu = live?.cpu?.loadPct
+  const temp = live?.cpu?.tempC
+  const mem = live?.mem
+  const memPct = Number.isFinite(mem?.usedGb) && mem.totalGb > 0
+    ? mem.usedGb / mem.totalGb * 100 : null
+  const parts = (staticInfo?.disks?.partitions || []).filter(p => p.sizeGb > 0 && Number.isFinite(p.usePct))
+  const fullest = parts.reduce((best, p) => !best || p.usePct > best.usePct ? p : best, null)
+  const cpuLevel = worstLevel([
+    Number.isFinite(cpu) && levelOf('cpu', cpu, config),
+    Number.isFinite(temp) && tempLevel(temp)
+  ])
+  const memLevel = Number.isFinite(memPct) ? levelOf('mem', memPct, config) : undefined
+  const diskLevel = fullest ? levelOf('disk', fullest.usePct, config) : undefined
+  return { cpu, cpuLevel, memPct, memLevel, fullest, diskLevel, worst: worstLevel([cpuLevel, memLevel, diskLevel]) }
+}

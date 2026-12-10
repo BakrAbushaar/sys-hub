@@ -651,3 +651,9 @@ input[type='text'], input[type='search'], textarea, select { border-radius: 12px
 .iso-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .usb-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 760px) { .usb-steps { grid-template-columns: 1fr; } }
+
+.health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
+.health-tile { display: grid; align-content: start; gap: 7px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; font: inherit; overflow-wrap: anywhere; }
+.health-tile > span { display: flex; align-items: center; gap: 8px; }
+.health-tile small { color: var(--muted); }
+button.health-tile:hover, button.health-tile:focus-visible { border-color: var(--accent); cursor: pointer; }

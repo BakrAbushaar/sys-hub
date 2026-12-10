@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import SystemMap from '../components/SystemMap.jsx'
+import HealthCards from '../components/HealthCards.jsx'
 import { BarMeter } from '../components/charts.jsx'
 import More, { Details } from '../components/More.jsx'
-import { levelOf, tempLevel, LEVEL_TEXT } from '../health.js'
+import { levelOf, machineHealth, LEVEL_TEXT } from '../health.js'
 import { fmtGb, fmtPct, fmtTemp, fmtUptime } from '../format.js'
 
 const hub = typeof window !== 'undefined' ? window.sysHub : null
@@ -17,41 +17,42 @@ const demo = (name, os, cpu, mem, disk) => ({
 const DEMO_LIST = [{ id: 'd1', kind: 'ssh', target: 'minecraft-vm', name: 'minecraft-vm' }, { id: 'd2', kind: 'agent', url: 'http://192.168.1.240:47800', name: 'Mac Studio' }]
 const DEMO_DATA = { d1: demo('minecraft', 'linux', 34, 88, 97), d2: demo('Mac-Studio', 'mac', 6, 41, 40) }
 
-function summary(staticInfo, live, config) {
-  const cpu = live?.cpu?.loadPct ?? 0
-  const memPct = live?.mem?.totalGb ? (live.mem.usedGb / live.mem.totalGb) * 100 : 0
-  const parts = (staticInfo?.disks?.partitions || []).filter((p) => p.sizeGb > 0)
-  const fullest = parts.slice().sort((a, b) => b.usePct - a.usePct)[0]
-  const levels = [levelOf('cpu', cpu, config), levelOf('mem', memPct, config), fullest ? levelOf('disk', fullest.usePct, config) : 'ok', tempLevel(live?.cpu?.tempC)]
-  const worst = levels.includes('bad') ? 'bad' : levels.includes('warn') ? 'warn' : 'ok'
-  return { cpu, memPct, fullest, worst }
-}
-
 export default function MachinesSection({ staticInfo, live, config }) {
   const [list, setList] = useState(null)
   const [data, setData] = useState({}) // id -> {ok, staticInfo, live, error, at}
   const [open, setOpen] = useState(null) // machine id or 'local'
   const [adding, setAdding] = useState(false)
   const listRef = useRef([])
+  const pending = useRef(new Set())
+  const [error, setError] = useState('')
 
   const probeAll = useCallback(async (machines) => {
     if (!hub) return setData(DEMO_DATA)
     await Promise.all(machines.map(async (m) => {
+      if (pending.current.has(m.id)) return
+      pending.current.add(m.id)
       setData((d) => ({ ...d, [m.id]: { ...d[m.id], loading: true } }))
       try {
         const r = await hub.probeMachine(m.id)
         setData((d) => ({ ...d, [m.id]: r }))
       } catch (e) {
         setData((d) => ({ ...d, [m.id]: { ...d[m.id], ok: false, loading: false, error: e.message } }))
+      } finally {
+        pending.current.delete(m.id)
       }
     }))
   }, [])
 
   const reload = useCallback(async () => {
-    const machines = hub ? await hub.listMachines() : DEMO_LIST
-    listRef.current = machines
-    setList(machines)
-    probeAll(machines)
+    try {
+      const machines = hub ? await hub.listMachines() : DEMO_LIST
+      listRef.current = machines
+      setList(machines)
+      setError('')
+      probeAll(machines)
+    } catch (e) {
+      setError(e.message)
+    }
   }, [probeAll])
 
   useEffect(() => {
@@ -61,16 +62,20 @@ export default function MachinesSection({ staticInfo, live, config }) {
   }, [reload, probeAll])
 
   const remove = async (id) => {
-    if (!window.confirm('Remove this machine from SysHub? Nothing changes on the machine itself.')) return
-    if (hub) await hub.removeMachine(id)
-    setOpen(null)
-    reload()
+    if (!window.confirm('Remove this machine from Dashboard?')) return
+    try {
+      await hub.removeMachine(id)
+      setOpen(null)
+      reload()
+    } catch (e) {
+      setError(e.message)
+    }
   }
 
   if (open) {
     const m = open === 'local' ? { id: 'local', name: staticInfo.os.hostname || 'This PC' } : list.find((x) => x.id === open)
     const d = open === 'local' ? { ok: true, staticInfo, live } : data[open]
-    return <MachineDetail m={m} d={d} config={config} onBack={() => setOpen(null)} onRemove={open === 'local' ? null : () => remove(open)} />
+    return <MachineDetail m={m} d={d} config={config} error={error} onBack={() => setOpen(null)} onRemove={open === 'local' || !hub ? null : () => remove(open)} />
   }
 
   return (
@@ -81,11 +86,12 @@ export default function MachinesSection({ staticInfo, live, config }) {
           <p>Keep an eye on your other PCs, servers and VMs. Green is healthy, yellow is getting high, red is critical. Checked every {POLL_MS / 1000} seconds while this page is open.</p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-accent" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add machine'}</button>
+          {hub && <button className="btn btn-accent" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add machine'}</button>}
         </div>
       </header>
 
       {adding && <AddMachine onAdded={() => { setAdding(false); reload() }} />}
+      {error && <p className="err small" role="alert">{error} <button className="btn btn-small" onClick={reload}>Retry</button></p>}
 
       <div className="machine-grid">
         <MachineCard name={staticInfo.os.hostname || 'This PC'} sub="This PC" d={{ ok: true, staticInfo, live }} config={config} onOpen={() => setOpen('local')} />
@@ -101,12 +107,12 @@ export default function MachinesSection({ staticInfo, live, config }) {
 }
 
 function MachineCard({ name, sub, d, config, onOpen }) {
-  const s = d?.ok ? summary(d.staticInfo, d.live, config) : null
+  const s = d?.ok ? machineHealth(d.staticInfo, d.live, config) : null
   const offline = d && !d.ok && !d.loading
   return (
-    <button className={`machine card ${s ? `machine-${s.worst}` : ''}`} onClick={onOpen} aria-label={`${name}: ${offline ? 'offline' : s ? LEVEL_TEXT[s.worst] : 'checking'}. Open details`}>
+    <button className={`machine card ${s?.worst ? `machine-${s.worst}` : ''}`} onClick={onOpen} aria-label={`${name}: ${offline ? 'offline' : s ? LEVEL_TEXT[s.worst] || 'no readings' : 'checking'}. Open details`}>
       <div className="machine-head">
-        <span className={`dot dot-${offline ? 'off' : s ? s.worst : 'off'}`} />
+        <span className={`dot dot-${s?.worst || 'off'}`} />
         <b>{name}</b>
         <span className="muted small machine-sub">{sub}</span>
       </div>
@@ -134,13 +140,14 @@ function MiniBar({ label, pct, lvl }) {
   return (
     <div className="meter machine-meter">
       <span className="small">{label}</span>
-      <BarMeter pct={pct} level={lvl} />
+      {Number.isFinite(pct) ? <BarMeter pct={pct} level={lvl} /> : <span />}
       <span className="meter-val">{fmtPct(pct)}</span>
     </div>
   )
 }
 
-function MachineDetail({ m, d, config, onBack, onRemove }) {
+function MachineDetail({ m, d, config, error, onBack, onRemove }) {
+  const health = machineHealth(d?.staticInfo, d?.live, config)
   return (
     <div className="page">
       <header className="page-head">
@@ -151,21 +158,22 @@ function MachineDetail({ m, d, config, onBack, onRemove }) {
         </div>
         {onRemove && <div className="page-actions"><button className="btn btn-danger" onClick={onRemove}>Remove</button></div>}
       </header>
+      {error && <p className="err small" role="alert">{error}</p>}
       {!d?.ok ? (
         <p className="note note-warn">{d?.error || 'Checking…'}</p>
       ) : (
         <>
-          <SystemMap staticInfo={d.staticInfo} live={d.live} config={config} onOpen={() => {}} />
+          <HealthCards staticInfo={d.staticInfo} live={d.live} config={config} />
           <h2 className="section-title">Details</h2>
           <div className="spec">
             <More label="System" value={d.staticInfo.os.distro} hint="Kernel, architecture, uptime">
               <Details rows={[['Host name', d.staticInfo.os.hostname], ['Kernel', d.staticInfo.os.kernel], ['Architecture', d.staticInfo.os.arch], ['On for', d.staticInfo.uptimeSec ? fmtUptime(d.staticInfo.uptimeSec) : '']]} />
             </More>
-            <More label="Processor" value={d.staticInfo.cpu.brand} level={levelOf('cpu', d.live.cpu.loadPct, config)} hint="Cores, load, temperature">
-              <Details rows={[['Cores / threads', `${d.staticInfo.cpu.physicalCores} / ${d.staticInfo.cpu.logicalCores}`], ['Load now', fmtPct(d.live.cpu.loadPct)], ['Temperature', Number.isFinite(d.live.cpu.tempC) ? fmtTemp(d.live.cpu.tempC, config.tempUnit) : 'not reported']]} />
+            <More label="Processor" value={d.staticInfo.cpu.brand} level={health.cpuLevel} hint="Cores, load, temperature">
+              <Details rows={[['Cores / threads', `${d.staticInfo.cpu.physicalCores} / ${d.staticInfo.cpu.logicalCores}`], ['Load now', fmtPct(health.cpu)], ['Temperature', fmtTemp(d.live?.cpu?.tempC, config.tempUnit)]]} />
             </More>
-            <More label="Memory" value={`${fmtGb(d.live.mem.usedGb)} of ${fmtGb(d.live.mem.totalGb)}`} level={levelOf('mem', (d.live.mem.usedGb / d.live.mem.totalGb) * 100, config)} hint="How much is in use">
-              <MiniBar label="In use" pct={(d.live.mem.usedGb / d.live.mem.totalGb) * 100} lvl={levelOf('mem', (d.live.mem.usedGb / d.live.mem.totalGb) * 100, config)} />
+            <More label="Memory" value={`${fmtGb(d.live?.mem?.usedGb)} of ${fmtGb(d.live?.mem?.totalGb || d.staticInfo.memTotalGb)}`} level={health.memLevel} hint="How much is in use">
+              <MiniBar label="In use" pct={health.memPct} lvl={health.memLevel} />
             </More>
             <More label="Storage" value={`${d.staticInfo.disks.partitions.length} drive${d.staticInfo.disks.partitions.length === 1 ? '' : 's'}`} hint="How full each drive is" defaultOpen>
               {d.staticInfo.disks.partitions.map((p, i) => <MiniBar key={i} label={`${p.mount} · ${fmtGb(p.sizeGb)}`} pct={p.usePct} lvl={levelOf('disk', p.usePct, config)} />)}
@@ -194,14 +202,10 @@ function AddMachine({ onAdded }) {
     setBusy(true)
     try {
       const machine = kind === 'ssh' ? { kind, target, name } : { kind, url, token, name }
-      if (hub) {
-        const saved = await hub.addMachine(machine)
-        await hub.probeMachine(saved.id).catch((e) => { throw new Error(`Saved, but the first check failed: ${e.message}`) })
-      }
+      await hub.addMachine(machine)
       onAdded()
     } catch (e) {
       setErr(e.message)
-      if (e.message.startsWith('Saved')) onAdded()
     } finally {
       setBusy(false)
     }
@@ -237,7 +241,7 @@ function AddMachine({ onAdded }) {
           </div>
           <div className="set-row">
             <span>Pairing code<small>The 32-character code the agent printed.</small></span>
-            <input type="text" spellCheck={false} placeholder="e.g. 3f9a…" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Pairing code" className="mono" />
+            <input type="password" spellCheck={false} placeholder="e.g. 3f9a…" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Pairing code" className="mono" />
           </div>
         </>
       )}

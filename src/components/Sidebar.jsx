@@ -32,7 +32,7 @@ export default function Sidebar({ section, setSection, chatOpen, onToggleChat, h
   return (
     <aside className="sidebar">
       <div className="logo drag-region">
-        <span className="logo-name"><span className="logo-mark"><Icon name="sparkle" size={14} /></span>SysHub</span>
+        <span className="logo-name"><span className="logo-mark"><Icon name="sparkle" size={14} /></span>Dashboard</span>
         <span className="logo-sub">
           <span className={`live-dot ${live ? 'on' : ''}`} /> {hostname || 'This PC'}
         </span>

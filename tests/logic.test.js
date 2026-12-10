@@ -19,6 +19,23 @@ async function test(name, fn) {
 const load = (p) => import(path.join('..', p).replace(/\\/g, '/'))
 
 async function main() {
+  await test('machine health distinguishes idle, missing and critical telemetry across views', async () => {
+    const { machineHealth } = await load('src/health.js')
+    const config = { thresholds: { cpu: 80, mem: 75, disk: 80 }, critical: { cpu: 95, mem: 95, disk: 95 } }
+    const missing = machineHealth({}, null, config)
+    assert.strictEqual(missing.memPct, null)
+    assert.strictEqual(missing.worst, undefined)
+    const idle = machineHealth({}, { cpu: { loadPct: 0 }, mem: { usedGb: null, totalGb: 16 } }, config)
+    assert.strictEqual(idle.cpuLevel, 'ok')
+    assert.strictEqual(idle.memLevel, undefined)
+    const hot = machineHealth({}, { cpu: { tempC: 91 } }, config)
+    assert.strictEqual(hot.cpuLevel, 'bad')
+    const parts = [{ sizeGb: 0, usePct: 100 }, { sizeGb: 100, usePct: null }, { sizeGb: 10, usePct: 86 }]
+    const sample = machineHealth({ disks: { partitions: parts } }, { mem: { usedGb: 15.5, totalGb: 16 } }, config)
+    assert.strictEqual(sample.fullest, parts[2])
+    assert.strictEqual(sample.diskLevel, 'warn')
+    assert.strictEqual(sample.worst, 'bad')
+  })
   console.log('catalog:')
   const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'catalog.json'), 'utf8'))
   await test('app ids are unique, every app has an https page and a category', () => {
