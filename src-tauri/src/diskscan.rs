@@ -229,9 +229,11 @@ mod tests {
         let size = |rel: &str| { let f = root.join(rel); on_disk(&f, &std::fs::metadata(&f).unwrap(), &seen) };
         let many_total: u64 = (0..45).map(|i| size(&format!("many/d{i:02}/f"))).sum();
         assert_eq!(n.size, size("big/inner/a.bin") + size("big/b.bin") + size("small/c.bin") + size("loose.txt") + many_total);
-        assert_eq!(n.children[0].name, "big"); // biggest first
-        assert_eq!(n.children[0].size, size("big/inner/a.bin") + size("big/b.bin"));
-        assert_eq!(n.children[0].children[0].name, "inner");
+        // Allocation units vary by filesystem. Many tiny files can outweigh "big".
+        assert!(n.children.windows(2).all(|pair| pair[0].size >= pair[1].size));
+        let big = n.children.iter().find(|c| c.name == "big").unwrap();
+        assert_eq!(big.size, size("big/inner/a.bin") + size("big/b.bin"));
+        assert!(big.children.iter().any(|c| c.name == "inner" && c.size == size("big/inner/a.bin")));
         assert!(n.children.iter().any(|c| c.name == "Files here" && c.files == 1));
         let many = n.children.iter().find(|c| c.name == "many").unwrap();
         assert_eq!(many.children.len(), KEEP_CHILDREN); // 39 + "Other (6 more)"
