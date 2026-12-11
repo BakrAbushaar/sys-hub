@@ -1,0 +1,84 @@
+[
+  {
+    "id": "windows11", "name": "Windows 11", "icon": "os-windows", "family": "windows",
+    "desc": "Microsoft’s current Windows. Pick this if you’re not sure.",
+    "page": "https://www.microsoft.com/software-download/windows11",
+    "versions": [
+      { "id": "windows11-x64", "label": "Latest · 64-bit (most PCs)", "page": "https://www.microsoft.com/software-download/windows11", "sizeBytes": 7500000000 },
+      { "id": "windows11-arm64", "label": "Latest · ARM64 (Snapdragon PCs)", "page": "https://www.microsoft.com/software-download/windows11arm64", "sizeBytes": 6500000000 }
+    ]
+  },
+  {
+    "id": "windows10", "name": "Windows 10", "icon": "os-windows", "family": "windows",
+    "desc": "For older PCs that can’t run Windows 11. Support has ended.",
+    "page": "https://www.microsoft.com/software-download/windows10",
+    "versions": [
+      { "id": "windows10-22h2", "label": "22H2 (final) · 64-bit", "page": "https://www.microsoft.com/software-download/windows10", "sizeBytes": 6000000000 }
+    ]
+  },
+  {
+    "id": "ubuntu", "name": "Ubuntu", "icon": "os-ubuntu", "family": "linux",
+    "desc": "The most popular Linux. Friendly, well supported. LTS = 5 years of updates.",
+    "page": "https://ubuntu.com/download/desktop",
+    "versions": [
+      { "id": "ubuntu-26.04.1", "label": "26.04.1 LTS · Desktop", "url": "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso", "sums": "https://releases.ubuntu.com/26.04.1/SHA256SUMS", "sizeBytes": 6482409472 },
+      { "id": "ubuntu-26.10", "label": "26.10 · Desktop (newest, 9 months support)", "url": "https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso", "sums": "https://releases.ubuntu.com/26.10/SHA256SUMS", "sizeBytes": 6615449600 },
+      { "id": "ubuntu-24.04.5", "label": "24.04.5 LTS · Desktop (previous LTS)", "url": "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5.1-desktop-amd64.iso", "sums": "https://releases.ubuntu.com/24.04.5/SHA256SUMS", "sizeBytes": 6250332160 },
+      { "id": "ubuntu-server-26.04.1", "label": "26.04.1 LTS · Server (no desktop)", "url": "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-live-server-amd64.iso", "sums": "https://releases.ubuntu.com/26.04.1/SHA256SUMS", "sizeBytes": 2927861760 }
+    ]
+  },
+  {
+    "id": "mint", "name": "Linux Mint", "icon": "os-mint", "family": "linux",
+    "desc": "Feels like Windows. The easiest switch from Windows to Linux.",
+    "page": "https://linuxmint.com/download.php",
+    "versions": [
+      { "id": "mint-22.3-cinnamon", "label": "22.3 · Cinnamon (recommended)", "url": "https://mirrors.kernel.org/linuxmint/stable/22.3/linuxmint-22.3-cinnamon-64bit.iso", "sums": "https://mirrors.kernel.org/linuxmint/stable/22.3/sha256sum.txt", "sizeBytes": 3091660800 },
+      { "id": "mint-22.3-xfce", "label": "22.3 · Xfce (light, older PCs)", "url": "https://mirrors.kernel.org/linuxmint/stable/22.3/linuxmint-22.3-xfce-64bit.iso", "sums": "https://mirrors.kernel.org/linuxmint/stable/22.3/sha256sum.txt", "sizeBytes": 3033710592 },
+      { "id": "mint-22.3-mate", "label": "22.3 · MATE", "url": "https://mirrors.kernel.org/linuxmint/stable/22.3/linuxmint-22.3-mate-64bit.iso", "sums": "https://mirrors.kernel.org/linuxmint/stable/22.3/sha256sum.txt", "sizeBytes": 3134275584 },
+      { "id": "mint-22.2-cinnamon", "label": "22.2 · Cinnamon (previous)", "url": "https://mirrors.kernel.org/linuxmint/stable/22.2/linuxmint-22.2-cinnamon-64bit.iso", "sums": "https://mirrors.kernel.org/linuxmint/stable/22.2/sha256sum.txt", "sizeBytes": 3055239168 }
+    ]
+  },
+  {
+    "id": "fedora", "name": "Fedora Workstation", "icon": "os-fedora", "family": "linux",
+    "desc": "Up-to-date and polished. Popular with developers.",
+    "page": "https://fedoraproject.org/workstation/download",
+    "versions": [
+      { "id": "fedora-45", "label": "45 (latest)", "url": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-Live-45-1.4.x86_64.iso", "sums": "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-45-1.4-x86_64-CHECKSUM", "sizeBytes": 2925092864 },
+      { "id": "fedora-44", "label": "44", "url": "https://download.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-Live-44-1.7.x86_64.iso", "sums": "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-44-1.7-x86_64-CHECKSUM", "sizeBytes": 2851612672 }
+    ]
+  },
+  {
+    "id": "popos", "name": "Pop!_OS", "icon": "os-popos", "family": "linux",
+    "desc": "Gaming-friendly Linux from System76. NVIDIA drivers built in.",
+    "page": "https://system76.com/pop/download",
+    "versions": [
+      { "id": "popos-24.04-intel", "label": "24.04 · Intel / AMD graphics", "url": "https://iso.pop-os.org/24.04/amd64/intel/20/pop-os_24.04_amd64_intel_20.iso", "sha256": "a0ef3842ab710db4f4407cf3499560b59dddbbcd59bee17beab7b0e99dc22b4c", "sizeBytes": 2955067392 },
+      { "id": "popos-24.04-nvidia", "label": "24.04 · NVIDIA graphics", "url": "https://iso.pop-os.org/24.04/amd64/nvidia/29/pop-os_24.04_amd64_nvidia_29.iso", "sha256": "e0e5644c274976f7c66314d6c3d20d5d33f3d3bdf420cd0c7c98b3a4c1d5c214", "sizeBytes": 3674210304 }
+    ]
+  },
+  {
+    "id": "debian", "name": "Debian", "icon": "os-debian", "family": "linux",
+    "desc": "Rock-solid and stable. Great for servers and older hardware.",
+    "page": "https://www.debian.org/distrib/",
+    "versions": [
+      { "id": "debian-13.8-dvd", "label": "13.8 · Full DVD (works offline)", "url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/debian-13.8.0-amd64-DVD-1.iso", "sums": "https://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/SHA256SUMS", "sizeBytes": 3964551168 },
+      { "id": "debian-13.8-netinst", "label": "13.8 · Small (downloads the rest while installing)", "url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso", "sums": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS", "sizeBytes": 794820608 }
+    ]
+  },
+  {
+    "id": "kali", "name": "Kali Linux", "icon": "os-kali", "family": "linux",
+    "desc": "For security testing and IT pros. Not meant as an everyday OS.",
+    "page": "https://www.kali.org/get-kali/",
+    "versions": [
+      { "id": "kali-2026.3", "label": "2026.3 · Installer", "url": "https://cdimage.kali.org/current/kali-linux-2026.3-installer-amd64.iso", "sums": "https://cdimage.kali.org/current/SHA256SUMS", "sizeBytes": 5047031808 }
+    ]
+  },
+  {
+    "id": "arch", "name": "Arch Linux", "icon": "os-arch", "family": "linux",
+    "desc": "Build-it-yourself Linux for experienced users. Text-only installer.",
+    "page": "https://archlinux.org/download/",
+    "versions": [
+      { "id": "arch-2026.12.01", "label": "2026.12.01", "url": "https://geo.mirror.pkgbuild.com/iso/2026.12.01/archlinux-2026.12.01-x86_64.iso", "sums": "https://geo.mirror.pkgbuild.com/iso/2026.12.01/sha256sums.txt", "sizeBytes": 1333084160 }
+    ]
+  }
+]

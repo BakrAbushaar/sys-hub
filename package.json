@@ -1,65 +1,33 @@
 {
   "name": "sys-hub",
-  "productName": "SysHub",
-  "version": "0.1.1",
-  "description": "A beautiful one-stop hub for everything about your PC — live hardware stats, visualizations, plain-language explanations, and a built-in AI assistant.",
+  "productName": "Dashboard",
+  "version": "0.4.0",
+  "description": "A lightweight one-stop hub for your PCs: live health in green/yellow/red, app installs, setup wizards, other machines over SSH, and an AI assistant. Built with Tauri (Rust).",
   "author": "Bakr Abushaar <bakrabushaar@gmail.com>",
   "license": "MIT",
-  "main": "electron/main.js",
   "repository": {
     "type": "git",
     "url": "https://github.com/BakrAbushaar/sys-hub.git"
   },
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "tauri dev",
     "build": "vite build",
-    "start": "npm run build && electron .",
-    "dist": "npm run build && electron-builder",
-    "test:logic": "node tests/logic.test.js"
+    "dist": "tauri build",
+    "test:logic": "node tests/logic.test.js",
+    "test:rust": "cd src-tauri && cargo test --locked --lib",
+    "test": "npm run test:logic && npm run test:rust",
+    "tauri": "tauri"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "systeminformation": "^5.23.5"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8",
     "vite": "^6.0.3"
-  },
-  "build": {
-    "appId": "dev.bakr.syshub",
-    "productName": "SysHub",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*"
-    ],
-    "mac": {
-      "category": "public.app-category.utilities",
-      "target": [
-        "dmg",
-        "zip"
-      ]
-    },
-    "win": {
-      "target": [
-        "nsis"
-      ]
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "category": "Utility"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
   }
 }

@@ -12,6 +12,7 @@ export default function InfoCard({
   value,
   sub,
   warm = false,
+  level, // 'ok' | 'warn' | 'bad' — colours the card border
   accent,
   settings = null, // ReactNode: editable controls shown inside the popover
   actions = null, // [{label, onClick}] quick action buttons
@@ -48,7 +49,7 @@ export default function InfoCard({
   return (
     <section
       ref={cardRef}
-      className={`card ${warm ? 'card-warm' : ''} ${wide ? 'card-wide' : ''} ${className}`}
+      className={`card ${level === 'bad' ? 'card-bad' : warm || level === 'warn' ? 'card-warm' : ''} ${wide ? 'card-wide' : ''} ${className}`}
       style={accent ? { '--card-accent': accent } : undefined}
     >
       <header className="card-head">

@@ -11,7 +11,14 @@ import SoftwareSection from './sections/SoftwareSection.jsx'
 import AppsSection from './sections/AppsSection.jsx'
 import FreshSetup from './sections/FreshSetup.jsx'
 import Overclocking from './sections/Overclocking.jsx'
+import SettingsSection from './sections/SettingsSection.jsx'
+import PersonalSetup from './sections/PersonalSetup.jsx'
+import DisksSection from './sections/DisksSection.jsx'
+import MachinesSection from './sections/MachinesSection.jsx'
+import HealthSection from './sections/HealthSection.jsx'
+import IsoSection from './sections/IsoSection.jsx'
 import { useApps } from './useApps.js'
+import { CATEGORY } from './components/Icon.jsx'
 import { mockStatic, mockTick, MOCK_CONFIG } from './data/mock.js'
 
 const HISTORY_LEN = 90
@@ -23,7 +30,7 @@ const MONITOR = {
   storage: ['Storage', 'Drives, how full they are, and read/write activity.'],
   network: ['Network', 'Download and upload speed, adapters and addresses.'],
   gpu: ['Graphics & displays', 'Graphics card and connected monitors.'],
-  software: ['System & processes', 'Windows details and the programs using the most CPU.']
+  software: ['System & processes', 'Operating system details and the programs using the most CPU.']
 }
 export const isElectron = typeof window !== 'undefined' && !!window.sysHub
 
@@ -33,10 +40,13 @@ function App() {
   const [config, setConfigState] = useState(isElectron ? null : MOCK_CONFIG)
   const [history, setHistory] = useState({ cpu: [], memPct: [], rx: [], tx: [] })
   const [section, setSection] = useState('overview')
+  const [bootError, setBootError] = useState('')
+  const [bootAttempt, setBootAttempt] = useState(0)
   const [chatOpen, setChatOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   const apps = useApps()
+  const previewRefreshMs = isElectron ? null : config.refreshMs
 
   const showToast = useCallback((msg, isError = false) => {
     setToast({ msg, isError })
@@ -46,33 +56,21 @@ function App() {
 
   // ---- data wiring -------------------------------------------------------
   useEffect(() => {
-    let unsubLive = null
-    let interval = null
-
-    if (isElectron) {
-      window.sysHub.getStaticInfo().then(setStaticInfo).catch(console.error)
-      window.sysHub.getConfig().then(setConfigState).catch(console.error)
-      unsubLive = window.sysHub.onLiveSnapshot((snap) => {
-        setLive(snap)
-        pushHistory(snap)
-      })
-    } else {
-      // Browser preview mode (no Electron): drive the UI with mock data.
+    if (!isElectron) {
       setStaticInfo(mockStatic())
-      const tick = () => {
-        const snap = mockTick()
-        setLive(snap)
-        pushHistory(snap)
-      }
-      tick()
-      interval = setInterval(tick, 2000)
+      return
     }
 
-    return () => {
-      if (unsubLive) unsubLive()
-      if (interval) clearInterval(interval)
-    }
-  }, [])
+    let active = true
+    Promise.all([window.sysHub.getStaticInfo(), window.sysHub.getConfig()])
+      .then(([info, settings]) => {
+        if (!active) return
+        setStaticInfo(info)
+        setConfigState(settings)
+      })
+      .catch((err) => { if (active) setBootError(err?.message || String(err)) })
+    return () => { active = false }
+  }, [bootAttempt])
 
   const pushHistory = useCallback((snap) => {
     setHistory((h) => {
@@ -89,6 +87,31 @@ function App() {
     })
   }, [])
 
+  useEffect(() => {
+    function receive(snap) {
+      setLive(snap)
+      pushHistory(snap)
+    }
+    if (isElectron) return window.sysHub.onLiveSnapshot(receive)
+    receive(mockTick())
+    const interval = setInterval(() => receive(mockTick()), previewRefreshMs)
+    return () => clearInterval(interval)
+  }, [previewRefreshMs, pushHistory])
+
+  const configRef = useRef(config)
+  configRef.current = config
+
+  // Appearance from Settings: theme / accent / density live on <html>.
+  useEffect(() => {
+    const ui = config?.ui
+    if (!ui) return
+    const root = document.documentElement
+    root.dataset.theme = ui.theme === 'system' ? '' : ui.theme
+    if (ui.theme === 'system') delete root.dataset.theme
+    root.dataset.accent = ui.accent
+    root.dataset.density = ui.density
+  }, [config?.ui])
+
   const setConfig = useCallback(
     async (patch) => {
       try {
@@ -97,12 +120,13 @@ function App() {
           next = await window.sysHub.setConfig(patch)
         } else {
           // mock mode: merge locally so the UI stays interactive in preview
-          next = JSON.parse(JSON.stringify(MOCK_CONFIG))
+          next = JSON.parse(JSON.stringify(configRef.current || MOCK_CONFIG))
           for (const [k, v] of Object.entries(patch)) {
             if (v && typeof v === 'object' && !Array.isArray(v)) next[k] = { ...next[k], ...v }
             else next[k] = v
           }
         }
+        configRef.current = next
         setConfigState(next)
         showToast('Setting saved')
         return next
@@ -118,8 +142,13 @@ function App() {
   if (!staticInfo || !config) {
     return (
       <div className="boot">
-        <div className="boot-mark" />
-        <p>Reading your machine…</p>
+        {bootError ? <>
+          <p role="alert">Dashboard could not read this machine. {bootError}</p>
+          <button className="btn" onClick={() => { setBootError(''); setBootAttempt(n => n + 1) }}>Retry</button>
+        </> : <>
+          <div className="boot-mark" />
+          <p role="status">Reading your machine…</p>
+        </>}
       </div>
     )
   }
@@ -139,11 +168,17 @@ function App() {
   else if (section === 'setup') page = <FreshSetup {...sectionProps} />
   else if (section === 'apps') page = <AppsSection {...sectionProps} />
   else if (section === 'overclock') page = <Overclocking {...sectionProps} />
+  else if (section === 'settings') page = <SettingsSection {...sectionProps} />
+  else if (section === 'personal') page = <PersonalSetup {...sectionProps} />
+  else if (section === 'disks') page = <DisksSection {...sectionProps} />
+  else if (section === 'machines') page = <MachinesSection {...sectionProps} />
+  else if (section === 'health') page = <HealthSection {...sectionProps} />
+  else if (section === 'iso') page = <IsoSection {...sectionProps} />
   else {
     const Section = monitor[section]
     const [title, desc] = MONITOR[section]
     page = (
-      <div className="page">
+      <div className="page" data-cat={CATEGORY[section]}>
         <header className="page-head"><div><h1>{title}</h1><p>{desc}</p></div></header>
         <div className="grid"><Section {...sectionProps} /></div>
       </div>
@@ -172,6 +207,7 @@ function App() {
           setConfig={setConfig}
           staticInfo={staticInfo}
           live={live}
+          apps={apps}
           onClose={() => setChatOpen(false)}
         />
       )}

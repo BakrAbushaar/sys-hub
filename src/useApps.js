@@ -1,6 +1,6 @@
 // Shared install state for the Apps page and Fresh Setup (one queue, one source of truth).
 import { useCallback, useEffect, useState } from 'react'
-import CATALOG from '../electron/catalog.json'
+import CATALOG from './data/catalog.json'
 
 const hub = typeof window !== 'undefined' ? window.sysHub : null
 export { CATALOG }

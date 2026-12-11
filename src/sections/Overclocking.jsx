@@ -3,6 +3,7 @@ import { BarMeter } from '../components/charts.jsx'
 import { ocReadiness, TEMP_LIMITS } from '../oc.mjs'
 import { canInstall, isInstalled } from '../useApps.js'
 import { fmtTemp } from '../format.js'
+import { tempLevel } from '../health.js'
 
 const hub = typeof window !== 'undefined' ? window.sysHub : null
 
@@ -75,7 +76,7 @@ export default function Overclocking({ staticInfo, live, apps, config }) {
         <div className="ready">
           <span className="ready-what">Memory</span>
           <span className="ready-detail">{r.ram.type ? `${r.ram.type} · ${r.ram.clockMhz} MHz` : 'Unknown'}<span>{r.ram.note}</span></span>
-          {r.ram.clockMhz ? <span className={`chip ${r.ram.atDefault ? 'chip-warn' : 'chip-ok'}`}>{r.ram.atDefault ? 'Default speed' : 'Profile on'}</span> : <Mark value={null} />}
+          {r.ram.clockMhz ? <span className={`chip ${r.ram.atDefault ? 'chip-warn' : 'chip-ok'}`}>{r.ram.atDefault ? 'Check profile' : 'Profile on'}</span> : <Mark value={null} />}
         </div>
         <div className="ready">
           <span className="ready-what">Graphics</span>
@@ -92,7 +93,7 @@ export default function Overclocking({ staticInfo, live, apps, config }) {
             {Number.isFinite(temp) ? (
               <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                 <span style={{ width: 64 }}>{toF(temp)}</span>
-                <BarMeter pct={(temp / TEMP_LIMITS.cpu) * 100} warn={temp >= TEMP_LIMITS.cpu - 10} />
+                <BarMeter pct={(temp / TEMP_LIMITS.cpu) * 100} level={tempLevel(temp)} />
               </span>
             ) : 'Not reported by Windows. Use HWiNFO for temperatures.'}
           </span>

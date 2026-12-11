@@ -3,4 +3,7 @@ dist/
 release/
 .DS_Store
 *.log
-npm-debug.log*.playwright-mcp/
+npm-debug.log*
+.playwright-mcp/
+src-tauri/target/
+src-tauri/gen/

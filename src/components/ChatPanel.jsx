@@ -4,6 +4,10 @@
 // into "Apply" chips so settings changes always need an explicit click.
 
 import React, { useEffect, useRef, useState } from 'react'
+import ConnectAI from './ConnectAI.jsx'
+import { CATALOG } from '../useApps.js'
+
+const APP_NAME = Object.fromEntries(CATALOG.map((a) => [a.id, a.name]))
 
 const isElectron = typeof window !== 'undefined' && !!window.sysHub
 
@@ -45,14 +49,11 @@ function parseSegments(content) {
   return segments
 }
 
-export default function ChatPanel({ config, setConfig, onClose }) {
+export default function ChatPanel({ config, setConfig, onClose, staticInfo, apps }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(!config?.chat?.endpoint)
-  const [draftEndpoint, setDraftEndpoint] = useState(config?.chat?.endpoint || '')
-  const [draftModel, setDraftModel] = useState(config?.chat?.model || '')
-  const [testResult, setTestResult] = useState(null)
   const [applied, setApplied] = useState({}) // actionKey -> 'ok' | error message
 
   const currentIdRef = useRef(null)
@@ -157,24 +158,18 @@ export default function ChatPanel({ config, setConfig, onClose }) {
     setStreaming(false)
   }
 
-  async function saveSettings() {
-    setTestResult(null)
-    try {
-      await setConfig({ chat: { endpoint: draftEndpoint.trim(), model: draftModel.trim() } })
-      if (draftEndpoint.trim()) {
-        setTestResult({ pending: true })
-        const res = await window.sysHub.testEndpoint(draftEndpoint.trim())
-        setTestResult(res)
-      } else {
-        setTestResult({ ok: true, models: [], cleared: true })
-      }
-    } catch (err) {
-      setTestResult({ ok: false, error: err.message })
-    }
-  }
-
   async function applyAction(key, action) {
     if (!action || typeof action !== 'object') return
+    if (Array.isArray(action.install)) {
+      const ids = action.install.filter((id) => APP_NAME[id])
+      try {
+        await apps.install(ids)
+        setApplied((a) => ({ ...a, [key]: 'ok' }))
+      } catch (err) {
+        setApplied((a) => ({ ...a, [key]: err.message }))
+      }
+      return
+    }
     const { path, value } = action
     if (!path || !ALLOWED_PATHS.has(path)) return
     try {
@@ -193,7 +188,7 @@ export default function ChatPanel({ config, setConfig, onClose }) {
         <div>
           <h2>✦ Assistant</h2>
           <p className="muted small">
-            {endpointSet ? `Connected to ${shorten(config.chat.endpoint)}` : 'No AI endpoint configured yet'}
+            {endpointSet ? `${config.chat.model ? config.chat.model + ' · ' : ''}${shorten(config.chat.endpoint)}` : 'Not connected yet: pick a free option below'}
           </p>
         </div>
         <div className="chat-head-btns">
@@ -203,53 +198,14 @@ export default function ChatPanel({ config, setConfig, onClose }) {
       </header>
 
       {settingsOpen && (
-        <div className="chat-settings">
-          <label>
-            Endpoint URL (OpenAI-compatible)
-            <input
-              type="text"
-              placeholder="http://127.0.0.1:11434/v1/chat/completions"
-              value={draftEndpoint}
-              onChange={(e) => setDraftEndpoint(e.target.value)}
-              spellCheck={false}
-            />
-          </label>
-          <label>
-            Model (optional for some servers)
-            <input
-              type="text"
-              placeholder="e.g. qwen2.5:14b / leave blank to use server default"
-              value={draftModel}
-              onChange={(e) => setDraftModel(e.target.value)}
-              spellCheck={false}
-            />
-          </label>
-          <div className="chat-settings-row">
-            <button className="btn btn-accent btn-small" onClick={saveSettings}>Save & test</button>
-            {testResult?.pending && <span className="muted small">Testing…</span>}
-            {testResult && !testResult.pending && testResult.ok && (
-              <span className="ok small">
-                ✓ Connected{testResult.cleared ? '' : ` — ${testResult.models.length} model(s)`}
-                {!testResult.cleared && testResult.models.length > 0 && (
-                  <span className="muted"> ({testResult.models.slice(0, 3).join(', ')}…)</span>
-                )}
-              </span>
-            )}
-            {testResult && !testResult.pending && !testResult.ok && <span className="err small">✗ {testResult.error}</span>}
-          </div>
-          {!endpointSet && (
-            <p className="muted tiny">
-              Works with Ollama (<code>http://127.0.0.1:11434/v1/chat/completions</code>), LM Studio (<code>http://127.0.0.1:1234/v1/chat/completions</code>) or any OpenAI-compatible server on your network.
-            </p>
-          )}
-        </div>
+        <ConnectAI config={config} setConfig={setConfig} staticInfo={staticInfo} apps={apps} onConnected={() => setSettingsOpen(false)} />
       )}
 
       <div className="chat-list" ref={listRef}>
         {messages.length === 0 && (
           <div className="chat-empty">
             <p>Ask about your machine — “why is RAM so full?”, “what does my GPU do?”</p>
-            <p className="muted small">The assistant can also propose settings changes; nothing applies until you click Apply.</p>
+            <p className="muted small">It can also suggest settings and install apps for you. Nothing happens until you click.</p>
           </div>
         )}
         {messages.map((m, i) => (
@@ -277,7 +233,7 @@ export default function ChatPanel({ config, setConfig, onClose }) {
         <textarea
           ref={inputRef}
           rows={1}
-          placeholder={endpointSet ? 'Ask anything about this machine…' : 'Add an endpoint in ⚙ to start chatting'}
+          placeholder={endpointSet ? 'Ask about your PC, or “install Steam and Discord”…' : 'Connect an AI above to start chatting'}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -298,6 +254,18 @@ export default function ChatPanel({ config, setConfig, onClose }) {
 }
 
 function ActionChip({ action, state, onApply }) {
+  if (action && Array.isArray(action.install)) {
+    const names = action.install.filter((id) => APP_NAME[id]).map((id) => APP_NAME[id])
+    if (!names.length) return <p className="msg-text muted small">(suggested apps aren’t in SysHub’s catalog)</p>
+    if (state === 'ok') return <div className="action-chip action-done">✓ Installed: {names.join(', ')}</div>
+    return (
+      <div className={`action-chip ${state ? 'action-err' : ''}`}>
+        <span>⬇ Install <b>{names.join(', ')}</b></span>
+        {!state && <button className="btn btn-small btn-accent" onClick={onApply}>Install</button>}
+        {state && <span className="err small">{state}</span>}
+      </div>
+    )
+  }
   const valid = action && typeof action.path === 'string' && ALLOWED_PATHS.has(action.path)
   if (!valid) return <p className="msg-text muted small">(unrecognized action proposal)</p>
 

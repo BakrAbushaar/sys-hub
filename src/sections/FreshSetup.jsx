@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import AppPicker from '../components/AppPicker.jsx'
 import { canInstall, isInstalled } from '../useApps.js'
 import { mainGpu } from '../oc.mjs'
-import PROFILES from '../../electron/power-profiles.json'
+import PROFILES from '../data/power-profiles.json'
 
 const hub = typeof window !== 'undefined' ? window.sysHub : null
 
@@ -191,7 +191,7 @@ function PowerStep({ purpose, hasBattery }) {
         </button>
         {st?.backup && <button className="btn" disabled={working} onClick={revert}>Revert to {st.backup.name}</button>}
       </div>
-      <p className="muted small">Revert switches back to the power plan you had before. Sleep and screen timeouts stay as set; change them in Windows Settings → System → Power.</p>
+      <p className="muted small">Every setting is saved before it changes. Revert puts your previous power plan and all original values back.</p>
     </div>
   )
 }

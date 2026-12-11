@@ -1,5 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import './bridge.js' // window.sysHub in the Tauri app (no-op in a browser)
 import App from './App.jsx'
 import './styles.css'
 

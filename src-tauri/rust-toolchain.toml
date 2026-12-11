@@ -1,0 +1,4 @@
+# Same Rust as the Mac Studio (Homebrew 1.100). Only applies inside src-tauri.
+[toolchain]
+channel = "1.100.0"
+profile = "minimal"

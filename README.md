@@ -1,8 +1,8 @@
-# SysHub ✦
+# Dashboard
 
 **Your machine, explained.** A one-stop hub for everything about your PC — live hardware stats, beautiful visualizations, plain-language explanations of every component, and a built-in AI assistant that can help you change settings.
 
-Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): specs in plain words, one-click app installs, a fresh-setup wizard for gaming or work, and an **ⓘ button on every card** that explains what the thing actually is.
+Think Speccy, Ninite and an overclocking guide in one minimal app (light and dark, follows your system): live component cards with usage bars and health labels, one-click app installs, a fresh-setup wizard, a portable personal setup, disk setup, and an AI assistant that runs locally or on a free cloud model.
 
 ## Install (one line)
 
@@ -20,50 +20,67 @@ irm https://raw.githubusercontent.com/BakrAbushaar/sys-hub/main/install.ps1 | ie
 
 ## What's inside
 
-The sidebar is grouped by what you're trying to do:
+Everything is colour-coded the same way: **green** = healthy, **yellow** = getting high, **red** = full or critical (you set both levels in Settings). Each part of the PC also has its own colour (CPU blue, storage orange, network aqua, memory violet, graphics magenta) in a colour-blind-safe order, so you can tell things apart at a glance. The look borrows warm neutrals and serif headings from Anthropic, pill shapes from OpenAI, and colour and soft glow from Gemini; light and dark follow your system or Settings.
 
 | Group | Page | What it does |
 |---|---|---|
-| **Your PC** | **Overview** | Every spec in one place. *Simple* shows plain words (processor, memory, graphics, storage, board, system) plus live usage; *Advanced* shows the full spec sheet: RAM sticks, BIOS, drives, volumes, displays, adapters. |
-| | **Fresh Setup** | A 4-step wizard for a new PC: pick **Gaming** or **Work**, install the recommended apps, apply a matching power profile (Gaming: High performance plan, no sleep on AC; Work: Balanced plan, CPU capped at 80% on battery, Battery saver at 30%, shorter battery timeouts), then a finishing checklist. Your previous power plan is saved and one click reverts it. |
-| **Tools** | **Apps** | Ninite-style installer: tick apps from 41 curated picks (browsers, messaging, gaming, media, productivity, developer, utilities, monitoring & tuning) and install them all silently through `winget`. Already-installed apps are detected. |
-| | **Overclocking** | Checks if your CPU, motherboard chipset, RAM (XMP/EXPO) and GPU can be overclocked, shows live temps/clocks against safe limits, a vendor-specific step-by-step guide (Intel multiplier or AMD PBO + Curve Optimizer, GPU via Afterburner, stress testing, recovery), one-click toolkit install, and a *Restart into BIOS* button. SysHub never changes BIOS settings itself. |
-| **Live monitor** | CPU · Memory · Storage · Network · Graphics · System | Live charts, per-core load, thresholds and an **ⓘ** explanation on every card. |
+| **Your PC** | **Overview** | Select a component card for live readings or expand an inventory row for details. Advanced Overview brings together health checks, network inspection, processes, and hardware inventory. |
+| | **Machines** | Your other PCs, servers and VMs as health cards (CPU, memory, fullest disk, temperature, uptime), checked every 10 s while open; select one for its component readings. Connect over **SSH with nothing installed** (uses your `~/.ssh/config` hosts and keys; Linux, macOS, Windows with OpenSSH) or pair with **`syshub --agent`** running on the other machine. |
+| | **Fresh Setup** | Pick **Gaming** or **Work**: installs the recommended apps and applies a matching power profile. Every changed power setting is saved first, so **Revert** restores your exact originals. |
+| | **Personal Setup** | Tag the apps you always want, plus a power profile and your look. Save it to a file or copy a one-line `SYSHUB1:` code; on a fresh PC load it and press **Run my setup**: it installs and configures everything. |
+| **Tools** | **Apps** | Ninite-style: tick apps from 42 curated picks and install them silently via `winget`. **★ Add to my setup** saves them to Personal Setup. |
+| | **Disk setup** | Each disk drawn to scale with its partitions and how full they are. Rename drives, change drive letters, bring offline disks online, and set up a **new empty disk** (one partition, NTFS, a letter). Only truly empty, non-USB, non-system disks can be set up, and you type `ERASE` to confirm. |
+| | **Overclocking** | Can your CPU, board, RAM and GPU overclock; live temps vs safe limits; a step-by-step guide; toolkit install; *Restart into BIOS*. |
+| **Live monitor** | **Storage** | **What's using space**: scan a drive or folder and click through a treemap of what takes the room (sizes as actually used on disk, so cloud-only OneDrive files and sparse virtual disks don't inflate it; ~30 s for 3.7 million files). Plus a space map of all drives coloured by fullness. |
+| **Live monitor** | CPU · Memory · Storage · Network · Graphics · System | Live charts and per-core heatmaps in health colours, with an **ⓘ** explanation on every card. |
+| | **Settings** | Theme (match Windows / light / dark), accent colour, density, your yellow/red levels per metric, update rate, °C/°F. |
 
-App installs, power profiles and *Restart into BIOS* are Windows-only; on macOS/Linux the Apps page links to each official download page.
+App installs, power profiles, disk setup and *Restart into BIOS* are Windows-only; elsewhere SysHub shows download links and guidance.
 
 ## AI Assistant
 
-Press **✦ Assistant** (or the sidebar button) to open a chat panel that:
+Press **AI assistant** to chat about *your* machine using live stats, get plain-language explanations, and let it **propose settings changes or app installs**. Nothing happens until you click.
 
-- answers questions about *your* machine using live stats ("why is RAM so full?")
-- explains any component in plain language
-- can **propose settings changes** — they appear as an "Apply" chip and nothing happens until you click it
+Connect it in one of three ways (⚙ in the panel):
 
-It talks to **any local, OpenAI-compatible endpoint** — no API keys, no cloud:
+- **On this PC (private, offline):** SysHub recommends a small model sized to your RAM/GPU (Qwen3 0.6B–8B), installs [Ollama](https://ollama.com), downloads the model with a progress bar and connects to it.
+- **Free cloud:** OpenRouter (free `:free` models), Groq or Google Gemini with a free API key. The key is encrypted with your OS keychain and only ever sent to the site it was made for.
+- **Custom:** any OpenAI-compatible server (LM Studio, llama.cpp, a machine on your network).
 
-| Server | Endpoint to paste |
-|---|---|
-| [Ollama](https://ollama.com) | `http://127.0.0.1:11434/v1/chat/completions` |
-| [LM Studio](https://lmstudio.ai) | `http://127.0.0.1:1234/v1/chat/completions` |
+## Monitor other machines
 
-Set it in the assistant's ⚙ settings (Save & test verifies the connection and lists models). Without an endpoint, everything else still works — only the chat is disabled.
+- **SSH (nothing to install):** Machines → Add machine → pick a host from your SSH config (or type `user@host`). SysHub runs one small read-only script per check using your own SSH keys; it never asks for passwords.
+- **SysHub agent:** install SysHub on the other machine and run `syshub --agent` (default port 47800, `--port N` to change). It prints a pairing code; enter the machine's address and that code in Machines → Add machine. The agent serves read-only stats over plain HTTP on your local network, so use it on networks you trust.
+
+## Development and production
+
+`develop` holds the next Dashboard version. `main` tracks production. The download links above use the latest published release.
+
+1. Branch from an up-to-date `develop` for each feature or fix. Group related changes in a commit, such as `fix(machines): distinguish missing CPU readings from idle`.
+2. Open a pull request into `develop`. Include the user-visible change and how you tested it. GitHub runs the frontend build, JavaScript tests and Rust tests on Windows and Linux. After merge, the **Test** workflow attaches a browser preview of that revision. Serve the extracted files over localhost to try it with demo data.
+3. Promote a tested revision through a pull request from `develop` to `main`. Use a merge commit for this long-lived branch pair to preserve their shared history.
+4. To publish Dashboard, align the npm, Tauri and Cargo versions and lockfiles, then tag the production commit `vX.Y.Z`. The Dashboard release workflow validates the tag, builds all installers, and publishes them together with SHA-256 checksums.
 
 ## Run from source
 
+Needs Node 22+ and Rust (the version is pinned in `src-tauri/rust-toolchain.toml`). On Windows also the Visual Studio C++ Build Tools; on Linux `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev`.
+
 ```sh
-git clone https://github.com/BakrAbushaar/sys-hub.git
+git clone --branch develop https://github.com/BakrAbushaar/sys-hub.git
 cd sys-hub
-npm install
-npm run dev        # Vite + Electron with hot reload
-# or: npm start    # build renderer, then launch the app
+npm ci
+npm run dev        # Tauri window with hot reload
+npm test           # UI logic tests + Rust backend tests
+npm run dist       # installers in src-tauri/target/release/bundle
 ```
 
-Tests (config validation, SSE parser, app catalog + install guard, power profiles, overclocking readiness, live system probes): `npm run test:logic`
+`npx vite` alone opens a browser preview with demo data.
 
 ## Tech
 
-Electron · React 18 · Vite · [systeminformation](https://github.com/sebhildebrandt/systeminformation) · hand-rolled SVG charts (zero chart libraries). Renderer runs with `contextIsolation` on and `nodeIntegration` off; all system access goes through a narrow IPC bridge.
+[Tauri 2](https://tauri.app) (Rust backend, the system web view for the UI) · React 18 · Vite · the [`sysinfo`](https://crates.io/crates/sysinfo) crate plus native per-OS details (CIM on Windows, `system_profiler` on macOS, `/sys` on Linux) · hand-rolled SVG charts. The UI talks to Rust through a narrow command bridge (`src/bridge.js`).
+
+Measured on a Ryzen 7 5800X (idle on the Overview): **~126 MB RAM and ~0.4% CPU, 2.3 MB Windows installer**, versus ~206 MB, ~0.7% and 78 MB for the earlier Electron build. On Windows, WebView2 runs without a GPU process (`additionalBrowserArgs`) because that measured ~70 MB lighter and halved idle CPU for this simple 2D UI.
 
 ## License
 
