@@ -143,7 +143,9 @@ async function main() {
     assert.strictEqual(by.crashes.level, 'bad')
     assert.strictEqual(by.devices.level, 'warn')
     assert.strictEqual(by.defender.level, 'bad')
-    assert.strictEqual(by.network.level, 'ok') // DNS works, ping just blocked
+    assert.strictEqual(by.network.level, 'warn')
+    assert.strictEqual(gradeCheckup({ disks: [] }).find(r => r.id === 'disks').level, 'warn')
+    assert.strictEqual(gradeCheckup({ disks: { health: 'Unknown' } }).find(r => r.id === 'disks').level, 'warn')
     assert.strictEqual(sick[0].level, 'bad')
     assert.strictEqual(sick.at(-1).level, 'ok')
   })
@@ -153,6 +155,8 @@ async function main() {
     assert.strictEqual(scanVerdict({ map: '000x', errors: 1 }).level, 'bad')
     assert.strictEqual(scanVerdict({ map: '0' + '3'.repeat(5) }).level, 'warn')
     assert.strictEqual(scanVerdict({ map: '0001' }).level, 'ok')
+    assert.match(scanVerdict({ map: '0001', mode: 'quick' }).text, /sampled/)
+    assert.strictEqual(scanVerdict({ map: '00..' }).level, 'warn')
   })
   await test('OS image catalog: unique ids, https only, every version downloadable or has a page, icon exists', () => {
     const oses = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'isos.json'), 'utf8'))

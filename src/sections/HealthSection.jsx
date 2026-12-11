@@ -186,14 +186,16 @@ function DriveCard({ d, s, busy, onScan }) {
   const tempLevel = temp == null ? null : temp >= (d.media === 'HDD' ? 50 : 70) ? 'bad' : temp >= (d.media === 'HDD' ? 45 : 60) ? 'warn' : 'ok'
   const wearLevel = s?.wearPct == null ? null : s.wearPct >= 90 ? 'bad' : s.wearPct >= 70 ? 'warn' : 'ok'
   const errs = (s?.readErrorsUncorrected || 0) + (s?.writeErrorsUncorrected || 0)
+  const reportedProblem = ['Warning', 'Unhealthy'].includes(d.health)
+  const healthChip = reportedProblem ? 'chip-bad' : d.health === 'Healthy' ? 'chip-ok' : ''
   return (
-    <div className={`card ${d.health !== 'Healthy' || errs ? 'card-bad' : ''}`}>
+    <div className={`card ${reportedProblem || errs ? 'card-bad' : ''}`}>
       <div className="card-head">
         <div>
           <h3 className="card-title">{d.name}</h3>
           <p className="card-sub">Disk {d.number} · {d.media === 'Unspecified' ? '' : `${d.media} · `}{d.bus} · {fmtBytes(d.sizeBytes)}</p>
         </div>
-        <span className={`chip ${d.health === 'Healthy' ? 'chip-ok' : 'chip-bad'}`}>{d.health || 'Unknown'}</span>
+        <span className={`chip ${healthChip}`}>{d.health || 'Unknown'}</span>
       </div>
       {s && (
         <dl className="details" style={{ marginTop: 12 }}>

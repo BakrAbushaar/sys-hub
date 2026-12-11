@@ -12,9 +12,10 @@ export function gradeCheckup(raw) {
   const add = (id, title, level, summary, items = [], fix) => out.push({ id, title, level, summary, items, fix })
 
   const disks = arr(raw.disks)
-  const sick = disks.filter((d) => d.health && d.health !== 'Healthy')
-  add('disks', 'Drive health', sick.length ? 'bad' : 'ok',
-    sick.length ? `${plural(sick.length, 'drive')} report a problem. Back up now.` : `All ${plural(disks.length, 'drive')} report Healthy.`,
+  const sick = disks.filter((d) => ['Warning', 'Unhealthy'].includes(d.health))
+  const missing = !disks.length || disks.some((d) => !['Healthy', 'Warning', 'Unhealthy'].includes(d.health))
+  add('disks', 'Drive health', sick.length ? 'bad' : missing ? 'warn' : 'ok',
+    sick.length ? `${plural(sick.length, 'drive')} report a problem. Back up now.` : missing ? 'Windows could not report health for every drive.' : `${plural(disks.length, 'drive')} reporting Healthy.`,
     sick.map((d) => `${d.name}: ${d.health} (${d.status})`), sick.length ? 'scan' : undefined)
 
   const diskErr = arr(raw.diskErrors)
@@ -54,7 +55,7 @@ export function gradeCheckup(raw) {
 
   if (!raw.internet && !raw.dns) add('network', 'Internet', 'bad', 'No internet connection.', [], 'netreset')
   else if (!raw.dns) add('network', 'Internet', 'warn', 'Connected, but website names don’t resolve (DNS problem).', [], 'netreset')
-  else if (!raw.internet) add('network', 'Internet', 'ok', 'Websites work (ping is blocked on this network).')
+  else if (!raw.internet) add('network', 'Internet', 'warn', 'DNS resolved a name. The ping check received no reply.')
   else add('network', 'Internet', 'ok', 'Connected.')
 
   const rank = { bad: 0, warn: 1, ok: 2 }
@@ -72,7 +73,8 @@ export function mapStats(map = '') {
 /// One-line verdict for a finished scan.
 export function scanVerdict(st) {
   const s = mapStats(st.map)
-  if (s.bad) return { level: 'bad', text: `${plural(st.errors || s.bad, 'unreadable spot')} found. This drive is failing: copy your files off it now and replace it.` }
+  if (s.bad) return { level: 'bad', text: `${plural(st.errors || s.bad, 'unreadable spot')} found. Back up important files and check the drive and its connection.` }
+  if (!st.map?.length || s.left) return { level: 'warn', text: 'The scan has incomplete results.' }
   if (s.weak > 3) return { level: 'warn', text: `${plural(s.weak, 'very slow area')}. Often an early sign of wear on hard drives. Keep backups current.` }
-  return { level: 'ok', text: 'Every part of the drive read back fine.' }
+  return { level: 'ok', text: st.mode === 'full' ? 'Full scan completed without read errors.' : 'The sampled areas read back without errors.' }
 }
